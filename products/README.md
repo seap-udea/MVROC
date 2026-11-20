@@ -2,11 +2,14 @@
 
 Result of the MVROC pipeline run of **4 November 2026**.
 
-Input observations downloaded **12 October 2026** (8 078 546 rows). The large parquet tables are in [this Google Drive folder](https://drive.google.com/drive/folders/1l99VF8mxHfaqc82aR4SSCKunrfRnXzCZ?usp=sharing).
+This directory sits at the **repository root** (`products/`). Raw observation
+tables live under [`../pipeline/inputs/`](../pipeline/inputs/). The large parquet tables are in
+[this Google Drive folder](https://drive.google.com/drive/folders/1l99VF8mxHfaqc82aR4SSCKunrfRnXzCZ?usp=sharing).
+
+Input observations downloaded **12 October 2026** (8 078 546 rows).
 
 | File | Format | Rows | Role |
 |---|---|---:|---|
-| `obs_sbn_X05_full.parquet` | Parquet | 8 078 546 | Original Rubin MPC observations (12 October 2026). On Google Drive. |
 | `db_vro_mpc.csv` | CSV | 300 952 | Rubin ↔ MPC equivalence |
 | `db_mvroc_orbits.csv` | CSV | 298 225 | Orbital elements per MPC object |
 | `db_mvroc_state.parquet` | Parquet | 8 021 267 | Per-observation geometry + H. On Google Drive. |
