@@ -34,7 +34,7 @@ CROSSMATCHES_CSV = f"{OUTPUTS}/crossmatches/crossmatches.csv"
 ORBITS_CSV = f"{OUTPUTS}/orbits/orbits.csv"
 STATES_PARQUET = f"{OUTPUTS}/states/states.parquet"
 MOIS_PARQUET = f"{OUTPUTS}/mois/mois.parquet"
-MOCS_CSV = f"{OUTPUTS}/mocs/mocs.csv"
+MICS_CSV = f"{OUTPUTS}/mics/mics.csv"
 SOLUTIONS_CSV = f"{OUTPUTS}/solutions/solutions.csv"
 
 # Aliases used by photometry loaders.

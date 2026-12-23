@@ -91,11 +91,11 @@ First pipeline run: **4 November 2026**, on the Rubin MPC observation table down
 | `db_mvroc_orbits.csv` | CSV | 298 225 | Orbital elements per MPC object |
 | `db_mvroc_state.parquet` | Parquet | 8 021 267 | Per-observation geometry and absolute magnitude. On Google Drive. |
 | `db_mvroc_moi.parquet` | Parquet | 1 962 044 obs (8 000 objects) | MOI: objects with at least 100 observations. On Google Drive. |
-| `db_mvroc_moc.csv` | CSV | 703 | MOC: objects kept after visual review of the folded light curves |
+| `db_mvroc_mic.csv` | CSV | 703 | MIC: MVROC Objects in Catalog, kept after visual review of the folded light curves |
 | `db_mvroc_sol.csv` | CSV | 1 092 | Rotation solutions kept by a second visual inspection |
 | `mvroc.csv` | CSV | 1 092 | Public catalogue, one row per solution |
 
-The MOI cut keeps 8 000 MPC objects (8 010 Rubin designations). Visual review of the folds keeps 703 asteroids (MOC). A second inspection keeps the periods that fold the data well: 1 092 solutions (386 objects with one solution, 248 with two, 66 with three, and 3 with four). Periods run from 0.063 h to 44.1 h (median about 4.85 h). The photometry spans 2025-04-22 to 2026-04-15.
+The MOI cut keeps 8 000 MPC objects (8 010 Rubin designations). Visual review of the folds keeps 703 asteroids (MIC). A second inspection keeps the periods that fold the data well: 1 092 solutions (386 objects with one solution, 248 with two, 66 with three, and 3 with four). Periods run from 0.063 h to 44.1 h (median about 4.85 h). The photometry spans 2025-04-22 to 2026-04-15.
 
 | Quantity | Value |
 |---|---|

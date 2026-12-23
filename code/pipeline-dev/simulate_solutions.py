@@ -8,7 +8,7 @@ input to classify.
 
 Usage (from the pipeline/ directory):
 
-    python -m dev.simulate_solutions
+    python ../code/pipeline-dev/simulate_solutions.py
 
 Rows keep the solutions.csv schema: columns that the catalogue does not have
 (n_peaks, power, amp, ...) are left empty. Provids already in solutions.csv
@@ -16,8 +16,16 @@ Rows keep the solutions.csv schema: columns that the catalogue does not have
 """
 
 import os
+import sys
 
 import pandas as pd
+
+# --> The stage drivers live in pipeline/; this script lives in code/pipeline-dev/.
+PIPELINE_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "..", "pipeline")
+)
+if PIPELINE_DIR not in sys.path:
+    sys.path.insert(0, PIPELINE_DIR)
 
 import mvroc_common as mv
 import solutions as so
