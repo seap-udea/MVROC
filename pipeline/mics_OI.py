@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""MOC list from the human folding classification.
+"""MIC list from the human folding classification.
 
-Stage: mocs
+Stage: mics
 Upstream: outputs/foldings/foldings_figures/.gallapp_multi,
 outputs/foldings/foldings.csv, outputs/periodograms/periodograms.csv
 Downstream: solutions
 
 Usage (always from the pipeline/ directory):
 
-    python mocs_OI.py "1981 US22"
-    python mocs_OI.py 1981_US22
-    python mocs_OI.py all
+    python mics_OI.py "1981 US22"
+    python mics_OI.py 1981_US22
+    python mics_OI.py all
 
-A folding figure is a MOC when gallapp marked at least one panel
+A folding figure is a MIC when gallapp marked at least one panel
 select-1 ... select-5. Panel 1 is the first foldings.csv row of that
 provid (the large top panel); panel 2 is the next row, and so on.
-A figure marked only j, only g, or only j and g is not a MOC.
+A figure marked only j, only g, or only j and g is not a MIC.
 A figure that also carries j or g still enters when it has a selected
 panel; j and g do not choose the solution.
-mocs.csv is rewritten on every all run. No figure is written.
+mics.csv is rewritten on every all run. No figure is written.
 """
 
 import os
@@ -30,13 +30,13 @@ import pandas as pd
 import mvroc_common as mv
 
 # ---------------------------------------------------------------------------
-# MOC constants
+# MIC constants
 # ---------------------------------------------------------------------------
 SELECT_PANELS = ("1", "2", "3", "4", "5")  # gallapp select-1 ... select-5
 SELECTION = "visual_folding"
-OUT_DIR = "outputs/mocs"
-RESULTS_CSV = f"{OUT_DIR}/mocs.csv"
-LOG_FILE = f"{OUT_DIR}/mocs.log"
+OUT_DIR = "outputs/mics"
+RESULTS_CSV = f"{OUT_DIR}/mics.csv"
+LOG_FILE = f"{OUT_DIR}/mics.log"
 GALLAPP_MULTI = "outputs/foldings/foldings_figures/.gallapp_multi"
 FOLDINGS_CSV = "outputs/foldings/foldings.csv"
 PERIODOGRAMS_CSV = "outputs/periodograms/periodograms.csv"
@@ -89,7 +89,7 @@ def selected_panels(classes):
     list of int
         Selected panels, in increasing order. Literature classes 6 and 7
         are ignored. A class string with only 6, only 7, or only 6 and 7
-        returns an empty list, so that object is not a MOC. A class
+        returns an empty list, so that object is not a MIC. A class
         string that also marks a panel keeps that panel.
 
     Examples
@@ -172,8 +172,8 @@ def folding_panels(foldings, provid):
     rows = foldings[foldings["provid"].astype(str) == str(provid)]
     return rows.reset_index(drop=True)
 
-def mvroc_moc_asteroid(provid, classes, panels, n_obs, p_rot_dem_h):
-    """MOC row of one visually selected asteroid.
+def mvroc_mic_asteroid(provid, classes, panels, n_obs, p_rot_dem_h):
+    """MIC row of one visually selected asteroid.
 
     Parameters
     ----------
@@ -191,12 +191,12 @@ def mvroc_moc_asteroid(provid, classes, panels, n_obs, p_rot_dem_h):
     Returns
     -------
     dict or None
-        mocs.csv row, or None when no marked panel exists in foldings.csv.
+        mics.csv row, or None when no marked panel exists in foldings.csv.
 
     Examples
     --------
     >>> panels = pd.DataFrame({"p_rot_fold_h": [2.9377, 2.7662]})
-    >>> row = mvroc_moc_asteroid("1981 US22", "1,2", panels, 670, 2.93766)
+    >>> row = mvroc_mic_asteroid("1981 US22", "1,2", panels, 670, 2.93766)
     >>> row["solutions"], row["n_solutions"]
     ('1/2', 2)
     """
@@ -221,13 +221,13 @@ def mvroc_moc_asteroid(provid, classes, panels, n_obs, p_rot_dem_h):
         "selection": SELECTION,
     }
 
-def print_moc(row):
-    """Print the MOC decision of one object.
+def print_mic(row):
+    """Print the MIC decision of one object.
 
     Parameters
     ----------
     row : dict or None
-        Result of mvroc_moc_asteroid. None means the object is not a MOC.
+        Result of mvroc_mic_asteroid. None means the object is not a MIC.
 
     Returns
     -------
@@ -235,11 +235,11 @@ def print_moc(row):
 
     Examples
     --------
-    >>> print_moc({"provid": "1981 US22", "n_obs": 670, "n_solutions": 2,
+    >>> print_mic({"provid": "1981 US22", "n_obs": 670, "n_solutions": 2,
     ...            "solutions": "1/2", "periods_h": "2.937700/2.766200",
     ...            "p_rot_dem_h": 2.937662, "selection": "visual_folding"})
     ====================
-    MOC of 1981 US22
+    MIC of 1981 US22
     ====================
       n_obs: 670
       solutions: 1/2
@@ -250,7 +250,7 @@ def print_moc(row):
     print()
     print("====================")
     provid = row["provid"] if row is not None else ""
-    print(f"MOC of {provid}")
+    print(f"MIC of {provid}")
     print("====================")
     if row is None:
         print("  selected: no")
@@ -262,14 +262,14 @@ def print_moc(row):
     print(f"  selection: {row['selection']}")
 
 # ---------------------------------------------------------------------------
-# MOC driver
+# MIC driver
 # ---------------------------------------------------------------------------
-def mvroc_mocs_OI():
-    """Build the MOC list from the human folding classification.
+def mvroc_mics_OI():
+    """Build the MIC list from the human folding classification.
 
     Must be launched from the pipeline/ directory.
 
-    Stage: mocs
+    Stage: mics
     Upstream: outputs/foldings/foldings_figures/.gallapp_multi,
     outputs/foldings/foldings.csv, outputs/periodograms/periodograms.csv
     Downstream: solutions
@@ -279,13 +279,13 @@ def mvroc_mocs_OI():
     Exactly one positional argument:
 
     * provid - one Rubin designation, e.g. "1981 US22" or 1981_US22.
-      Prints the MOC decision and does not rewrite mocs.csv.
-    * all - every classified folding figure. Rewrites outputs/mocs/mocs.csv.
+      Prints the MIC decision and does not rewrite mics.csv.
+    * all - every classified folding figure. Rewrites outputs/mics/mics.csv.
 
     Examples
     --------
-    python mocs_OI.py "1981 US22"
-    python mocs_OI.py all
+    python mics_OI.py "1981 US22"
+    python mics_OI.py all
 
     Inputs
     ------
@@ -298,21 +298,21 @@ def mvroc_mocs_OI():
 
     Outputs
     -------
-    outputs/mocs/mocs.csv
+    outputs/mics/mics.csv
         One row per visually selected asteroid. Rewritten on every all run.
-    outputs/mocs/mocs.log
+    outputs/mics/mics.log
         Same text that is printed on screen (append mode).
 
     Returns
     -------
     None
         With all, prints the selection summary. With one provid, prints
-        the MOC row or that the object was not selected.
+        the MIC row or that the object was not selected.
     """
 
     # --> Check command-line arguments.
     if len(sys.argv) != 2:
-        print('Usage: python mocs_OI.py "<provid>" | python mocs_OI.py all')
+        print('Usage: python mics_OI.py "<provid>" | python mics_OI.py all')
         raise SystemExit(2)
 
     # --> Get the target provid.
@@ -361,7 +361,7 @@ def mvroc_mocs_OI():
         info = periodograms.loc[target]
         row = None
         if selected_panels(classes):
-            row = mvroc_moc_asteroid(
+            row = mvroc_mic_asteroid(
                 target,
                 classes,
                 panels,
@@ -371,12 +371,12 @@ def mvroc_mocs_OI():
         if row is None:
             print()
             print("====================")
-            print(f"MOC of {target}")
+            print(f"MIC of {target}")
             print("====================")
             print(f"  classes: {classes}")
             print("  selected: no")
         else:
-            print_moc(row)
+            print_mic(row)
         print(f"Done in {(time.perf_counter() - t0) / 60.0:.1f} m -> {OUT_DIR}")
         return
 
@@ -401,7 +401,7 @@ def mvroc_mocs_OI():
             n_missing += 1
             continue
         info = periodograms.loc[item.provid]
-        row = mvroc_moc_asteroid(
+        row = mvroc_mic_asteroid(
             item.provid,
             item.classes,
             panels,
@@ -414,22 +414,22 @@ def mvroc_mocs_OI():
             continue
         rows.append(row)
 
-    # --> Rewrite the MOC list.
+    # --> Rewrite the MIC list.
     result = pd.DataFrame(rows, columns=RESULTS_COLUMNS)
     result.to_csv(RESULTS_CSV, index=False)
     print(f"  Wrote {len(result):,} rows to {RESULTS_CSV}")
 
     print()
     print("====================")
-    print("MOC summary")
+    print("MIC summary")
     print("====================")
     print(f"  Classified figures: {len(classified):,}")
     print(f"  Literature only (no select-1..5): {n_literature:,}")
-    print(f"  Selected MOC: {len(result):,}")
+    print(f"  Selected MIC: {len(result):,}")
     print(f"  Marked but missing folding or periodogram data: {n_missing:,}")
     if len(result):
         print(f"  Solutions kept: {int(result['n_solutions'].sum()):,}")
     print(f"Done in {(time.perf_counter() - t0) / 60.0:.1f} m -> {OUT_DIR}")
 
 if __name__ == "__main__":
-    mvroc_mocs_OI()
+    mvroc_mics_OI()

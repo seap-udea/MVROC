@@ -95,7 +95,7 @@ The pipeline is sequential. Each driver reads earlier outputs only.
 ```text
 inputs
   → crossmatches → orbits → classification → states → mois
-  → periodograms → foldings → mocs → solutions → taxonomies
+  → periodograms → foldings → mics → solutions → taxonomies
   → mvroc
 ```
 
@@ -108,10 +108,10 @@ inputs
 | 5 | `mois` | `mois.py` | 9,476 | 1.0 min (6 ms/object) | Nobs >= 100, in `states.parquet`, and not a comet; needs obs, states and `crossmatches.csv` |
 | 6 | `periodograms` | `periodograms.py` | 8,000 | ~72 h (33,000 ms/object) | needs photometry (mois+states+crossmatches) |
 | 7 | `foldings` | `foldings.py` | 7,737 | 59.3 min (460 ms/object) | needs `periodograms.csv` |
-| 8 | `mocs` | `mocs_OI.py` | 816 | < 0.1 min (< 10 ms/object) | human select-1..5 in `foldings_figures/.gallapp_multi` → `mocs.csv`. j or g alone stay out; j or g plus a selected panel still enter |
-| 9 | `solutions` | `solutions.py` | 739 | 4.5 min (365 ms/object) | needs `mocs.csv` |
+| 8 | `mics` | `mics_OI.py` | 816 | < 0.1 min (< 10 ms/object) | human select-1..5 in `foldings_figures/.gallapp_multi` → `mics.csv`. j or g alone stay out; j or g plus a selected panel still enter |
+| 9 | `solutions` | `solutions.py` | 739 | 4.5 min (365 ms/object) | needs `mics.csv` |
 | 10 | `taxonomies` | `taxonomies.py` | 739 | 1.6 min (130 ms/object) | needs `solutions.csv` (colors g-r, r-i, i-z) |
-| 11 | `mvroc` | `mvroc.py` | 739 | 0.8 min (65 ms/object) | last stage; joins each solution into `outputs/mvroc/mvroc.csv` |
+| 11 | `mvroc` | `mvroc.py` | 739 | 0.8 min (65 ms/object) | last stage; joins each solution into `outputs/mvroc/mvroc.csv` and, with `all`, writes `pipeline-counts.tex` and the three-panel class histogram |
 
 Number of objects and CPU time are for the data available in November 2026.
 The times come from the stage logs in `outputs/`. Classification was timed
@@ -120,11 +120,11 @@ catalogue was timed the same day. Periodograms come from
 `code/figures/figures_mvroc_moi/processing.log`: the 18 November 2026 run used
 2 workers, and 33,000 ms/object is the CPU time of one asteroid. The pipeline
 driver runs one asteroid at a time, so the stage estimate is that CPU time
-times 8,000 objects. The logs print the stage time to 0.1 min; `mocs` finished
+times 8,000 objects. The logs print the stage time to 0.1 min; `mics` finished
 below that resolution. The per-object value is the stage time divided by the
 number of objects in the table.
 
-`mocs_OI.py` reads the gallapp classification and writes `outputs/mocs/mocs.csv`. An object marked only `j` or only `g` is not a MOC. An object that also has a selected panel enters even when `j` or `g` is present.
+`mics_OI.py` reads the gallapp classification and writes `outputs/mics/mics.csv`. An object marked only `j` or only `g` is not a MIC. An object that also has a selected panel enters even when `j` or `g` is present.
 
 ### Orbital classes
 
@@ -202,7 +202,7 @@ python periodograms.py all quiet
 python periodograms.py all nproc=4
 python periodograms.py all quiet nproc=4
 python foldings.py all quiet
-python mocs_OI.py all
+python mics_OI.py all
 python solutions.py all
 python taxonomies.py all
 python mvroc.py all
@@ -223,24 +223,27 @@ outputs/periodograms/periodograms_figures/1981_US22_periodogram.webp
 outputs/foldings/foldings.csv
 outputs/foldings/foldings_figures/1981_US22_folding.webp
 outputs/solutions/solutions.csv
-outputs/solutions/solutions_figures/1981_US22_solution.webp
+outputs/solutions/solutions_figures/1981_US22_S1_solution.webp
 outputs/taxonomies/taxonomies.csv
 outputs/taxonomies/taxonomies_figures/1972_TC2_taxonomy.webp
 ```
 
-`solutions.py` reads retained periods from `outputs/mocs/mocs.csv` (not from
+`solutions.py` reads retained periods from `outputs/mics/mics.csv` (not from
 foldings directly).
 
 `taxonomies.py` reads the colors of `outputs/solutions/solutions.csv`.
 Until `solutions.py` has run over the whole catalogue, complete that file with
-simulated rows: `python -m dev.simulate_solutions`.
+simulated rows: `python ../code/pipeline-dev/simulate_solutions.py`.
 
 `mvroc.py` is the last stage. It writes `outputs/mvroc/mvroc.csv`, one row per
 solution. The row repeats the object identifiers, the observation summary
 (`n_obs`, first and last epoch, band counts and mean `H`), the orbit, the
-orbital class, the MOC and periodogram context, every column of
+orbital class, the MIC and periodogram context, every column of
 `solutions.csv` and every column of `taxonomies.csv`. `mvroc.csv` is rewritten
-on every run. The shared pipeline helpers live in `mvroc_common.py`.
+on every run. With `all`, the same run writes `outputs/mvroc/pipeline-counts.tex`
+and `outputs/mvroc/mvroc_figures/orbital_distribution.webp`, the orbital-class
+histograms of all objects, the MOI and the MIC. The shared pipeline helpers
+live in `mvroc_common.py`.
 
 ---
 
@@ -253,7 +256,7 @@ on every run. The shared pipeline helpers live in `mvroc_common.py`.
 - [ ] `python crossmatches.py all`, `python orbits.py all`,
       `python classification.py all`, `python states.py all`,
       `python mois.py all`
-- [ ] Upstream files present (for solutions: `mocs`)
+- [ ] Upstream files present (for solutions: `mics`)
 - [ ] `python periodograms.py "1981 US22"`
 - [ ] `python foldings.py "1981 US22"`
 - [ ] `python solutions.py "1981 US22"`
