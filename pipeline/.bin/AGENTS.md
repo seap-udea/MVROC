@@ -82,7 +82,7 @@ Without `make`: `python -m pip install -r .bin/requirements.txt`,
 SPICE kernels for `states.py` (`naif0012.tls`, `gm_de440.tpc`, `de440s.bsp`)
 are downloaded by `make get_public_data` into `inputs/kernels/`.
 
-Details: `PATTERN.md` (**Getting the data**) and `QUICKSTART.md`.
+Details: `PATTERN.md` (**Getting the data**) and `README.md`.
 
 ---
 
@@ -193,6 +193,8 @@ python <stage>.py "<provid>" | python <stage>.py <provid_with_underscores> | pyt
   `mics_OI.py all` rewrites it. A single provid only prints the MIC decision.
 - Exception: `mvroc.csv` is the catalogue join; `mvroc.py` rewrites it every
   run. A single provid replaces the rows of that asteroid.
+- Exception: `legacy.csv` is the literature table of the MOI; `legacy.py all`
+  rewrites it. A single provid only prints the rows of that object.
 - Schema guard: call `mv.check_results_header(RESULTS_CSV, RESULTS_COLUMNS)`
   at start so rows are never appended under an old header
 
