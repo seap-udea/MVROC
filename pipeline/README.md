@@ -1,13 +1,14 @@
-# MVROC pipeline quick start
+# MVROC pipeline
 
-Initialize a **fresh clone** and run the stage drivers in order. All commands
-below use **cwd = `pipeline/`**.
+This directory holds the stage drivers, the raw inputs and the stage outputs.
+Initialize a fresh clone and run the drivers in order. All commands below use
+**cwd = `pipeline/`**.
 
 For driver style, paths, and column schemas see [`PATTERN.md`](PATTERN.md).
 
 ---
 
-## 1. Clone and enter the pipeline
+## Clone and enter the pipeline
 
 ```bash
 git clone git@github.com:seap-udea/MVROC.git
@@ -18,7 +19,7 @@ Use a Python 3 environment of your choice (venv, conda, …).
 
 ---
 
-## 2. Install dependencies
+## Install dependencies
 
 ```bash
 make install
@@ -35,30 +36,60 @@ scripts, so run them directly from `pipeline/`:
 | `make install` | `python -m pip install -r .bin/requirements.txt` |
 | `make get_gdrive_data` | `python .bin/get_gdrive_data.py` |
 | `make get_public_data` | `python .bin/get_public_data.py` |
+| `make get_outputs` | `python .bin/get_pipeline_outputs.py` |
+| `make backup` | `python .bin/backup_pipeline_outputs.py` |
 
 ---
 
-## 3. Download data
+## Download data
 
 Large files are gitignored. On a fresh clone, pull the pipeline data set from
 Drive:
 
 ```bash
 make get_gdrive_data
+make get_outputs
 ```
 
-That fills `inputs/` (obs + MPCORB) and early products
-(`outputs/mois`, `outputs/states`; both can also be rebuilt with
-`states.py` and `mois.py`) from
+`make get_gdrive_data` fills `inputs/` (obs, MPCORB and the Greenstreet
+table) from
 [mvroc-pipeline-data](https://drive.google.com/drive/folders/1gddbkDYiGWRI4pVhKPfR5AGp5dNpTrBW?usp=drive_link).
 The folder must be shared (*Anyone with the link / Viewer*). Existing local
 files are **skipped**.
+
+### Get the pipeline outputs
+
+A local copy of this repository does not include `outputs/`. Those files
+stay outside git. To restore them from the published archive:
+
+```bash
+cd pipeline
+make install
+make get_outputs
+```
+
+`make get_outputs` downloads `mvroc_pipeline_outputs.tar.gz` from the same
+Drive folder and unpacks it into `pipeline/outputs/`. After that, the stage
+tables, logs and figures of the last backup are in the local copy. The
+command skips the download when `mvroc_pipeline_outputs.tar.gz` is already
+present, and still unpacks that archive.
+
+Without `make`:
+
+```bash
+python .bin/get_pipeline_outputs.py
+```
+
+`make get_outputs` does not run on the master copy of the repository. That
+copy contains `pipeline/.lock_master`, which is not published on GitHub.
+On the master copy the outputs are produced by the drivers and saved with
+`make backup`.
 
 Check:
 
 ```bash
 ls -lh inputs/
-ls -lh outputs/mois/ outputs/states/
+ls -lh outputs/
 ```
 
 ### Optional: refresh public inputs
@@ -88,13 +119,14 @@ give the Earth position used to compute geometry and absolute magnitude H.
 
 ---
 
-## 4. Stage order
+## Stage order
 
 The pipeline is sequential. Each driver reads earlier outputs only.
 
 ```text
 inputs
   → crossmatches → orbits → classification → states → mois
+  → legacy
   → periodograms → foldings → mics → solutions → taxonomies
   → mvroc → products
 ```
@@ -106,13 +138,14 @@ inputs
 | 3 | `classification` | `classification.py` | 300,992 | 0.2 min (0.04 ms/object) | needs `orbits.csv`; writes `orbit_class` and `classification_figures/orbital_distribution.webp` |
 | 4 | `states` | `states.py` | 300,992 | 1.5 min (0.3 ms/object) | runs after classification; needs `orbits.csv`, obs and `inputs/kernels/` |
 | 5 | `mois` | `mois.py` | 9,476 | 1.0 min (6 ms/object) | Nobs >= 100, in `states.parquet`, and not a comet; needs obs, states and `crossmatches.csv` |
-| 6 | `periodograms` | `periodograms.py` | 8,000 | ~72 h (33,000 ms/object) | needs photometry (mois+states+crossmatches) |
-| 7 | `foldings` | `foldings.py` | 7,737 | 59.3 min (460 ms/object) | needs `periodograms.csv` |
-| 8 | `mics` | `mics_OI.py` | 816 | < 0.1 min (< 10 ms/object) | human select-1..5 in `foldings_figures/.gallapp_multi` → `mics.csv`. j or g alone stay out; j or g plus a selected panel still enter |
-| 9 | `solutions` | `solutions.py` | 739 | 4.5 min (365 ms/object) | needs `mics.csv` |
-| 10 | `taxonomies` | `taxonomies.py` | 739 | 1.6 min (130 ms/object) | needs `solutions.csv` (colors g-r, r-i, i-z) |
-| 11 | `mvroc` | `mvroc.py` | 739 | 0.8 min (65 ms/object) | joins each solution into `outputs/mvroc/mvroc.csv` and, with `all`, writes `pipeline-counts.tex` |
-| 12 | `products` | `products.py` | 739 | 0.1 min | last stage; writes `../products/gallery/orbital_distribution.png`, copies the folding and solution figures, releases `../products/releases/mvroc_YYYYMMDD.csv` and writes `../products/RELEASE.md` |
+| 6 | `legacy` | `legacy.py` | 9,476 | 5.1 min | after `mois`; SBDB physical properties and Greenstreet et al. (2026) periods of the MOI; needs `mois.parquet`, `crossmatches.csv` and `inputs/greenstreet_et_al-2026.csv` |
+| 7 | `periodograms` | `periodograms.py` | 8,000 | ~72 h (33,000 ms/object) | needs photometry (mois+states+crossmatches) |
+| 8 | `foldings` | `foldings.py` | 7,737 | 59.3 min (460 ms/object) | needs `periodograms.csv` |
+| 9 | `mics` | `mics_OI.py` | 816 | < 0.1 min (< 10 ms/object) | human select-1..5 in `foldings_figures/.gallapp_multi` → `mics.csv`. j or g alone stay out; j or g plus a selected panel still enter |
+| 10 | `solutions` | `solutions.py` | 739 | 4.5 min (365 ms/object) | needs `mics.csv` |
+| 11 | `taxonomies` | `taxonomies.py` | 739 | 1.6 min (130 ms/object) | needs `solutions.csv` (colors g-r, r-i, i-z) |
+| 12 | `mvroc` | `mvroc.py` | 739 | 0.8 min (65 ms/object) | joins each solution into `outputs/mvroc/mvroc.csv` and, with `all`, writes `pipeline-counts.tex` |
+| 13 | `products` | `products.py` | 739 | 0.1 min | last stage; writes `../products/gallery/orbital_distribution.png`, copies the folding and solution figures, releases `../products/releases/mvroc_YYYYMMDD.csv` and writes `../products/RELEASE.md` |
 
 Number of objects and CPU time are for the data available in November 2026.
 The times come from the stage logs in `outputs/`. Classification was timed
@@ -156,7 +189,7 @@ number of objects in the table.
 
 ---
 
-## 5. Run the available drivers
+## Run the available drivers
 
 One positional argument: a provid or `all`.
 
@@ -243,13 +276,16 @@ simulated rows: `python ../code/pipeline-dev/simulate_solutions.py`.
 solution. The row repeats the object identifiers, the observation summary
 (`n_obs`, first and last epoch, band counts and mean `H`), the orbit, the
 orbital class, the MIC and periodogram context, every column of
-`solutions.csv` and every column of `taxonomies.csv`. `mvroc.csv` is rewritten
+`solutions.csv`, every column of `taxonomies.csv`, and the literature
+columns `sbdb_*` and `g2026_*` from `outputs/legacy/legacy.csv`. `mvroc.csv` is rewritten
 on every run. With `all`, the same run writes `outputs/mvroc/pipeline-counts.tex`.
 The shared pipeline helpers live in `mvroc_common.py`.
 
 `products.py` is the last stage. Run `python products.py all` after `mvroc.py all`.
 It writes `../products/gallery/orbital_distribution.png`, the orbital-class
-histograms of all objects, the MOI and the MIC. It copies the folding figures
+histograms of all objects, the MOI and the MIC, and
+`../products/gallery/mvroc_vs_literature_periods.png`, the catalogue
+periods against Greenstreet et al. and SBDB. It copies the folding figures
 to `../products/figures/folding_figures/` and the solution figures to
 `../products/figures/solution_figures/`, including the gallapp class files used
 for public classification. It copies `outputs/mvroc/mvroc.csv` to
@@ -258,25 +294,6 @@ products run, and points `../products/mvroc_latest.csv` at that
 release. It writes `../products/RELEASE.md` with the yields of that
 release. `../products/mvroc_quickstart.ipynb` shows how to read
 `mvroc_latest.csv`. Column meanings are in `../products/README.md`.
-
----
-
-## 6. Minimal checklist
-
-- [ ] `cd pipeline`
-- [ ] `make install`
-- [ ] `make get_gdrive_data`
-- [ ] `make get_public_data` (SPICE kernels into `inputs/kernels/`)
-- [ ] `python crossmatches.py all`, `python orbits.py all`,
-      `python classification.py all`, `python states.py all`,
-      `python mois.py all`
-- [ ] Upstream files present (for solutions: `mics`)
-- [ ] `python periodograms.py "1981 US22"`
-- [ ] `python foldings.py "1981 US22"`
-- [ ] `python solutions.py "1981 US22"`
-- [ ] `python taxonomies.py all`
-- [ ] `python mvroc.py all`
-- [ ] `python products.py all`
 
 More detail: [`PATTERN.md`](PATTERN.md).
 

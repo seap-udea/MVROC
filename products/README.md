@@ -146,6 +146,28 @@ The taxonomy uses `g-r`, `r-i` and `i-z`. Reflectances are normalised to g with 
 | `candidates_lsst` | | Classes with probability at least 0.05. |
 | `P_A`, `P_B`, `P_C`, `P_D`, `P_L`, `P_Q`, `P_S`, `P_V`, `P_X` | | Probability of each taxonomic class. |
 
+### Literature
+
+These values belong to the asteroid and are repeated on every solution. A missing property is NaN.
+
+| Column | Unit | Meaning |
+|---|---|---|
+| `sbdb_H` | mag | Absolute magnitude from the JPL SBDB. |
+| `sbdb_G` | | Slope parameter G from the SBDB. |
+| `sbdb_diameter` | km | Diameter from the SBDB. |
+| `sbdb_extent` | km | Axis extents from the SBDB. |
+| `sbdb_GM` | km³ s⁻² | Gravitational parameter from the SBDB. |
+| `sbdb_density` | g cm⁻³ | Bulk density from the SBDB. |
+| `sbdb_rot_per` | h | Rotation period from the SBDB. |
+| `sbdb_pole` | deg | Spin pole from the SBDB. |
+| `sbdb_albedo` | | Geometric albedo from the SBDB. |
+| `sbdb_BV`, `sbdb_UB`, `sbdb_IR` | mag | Color indices from the SBDB. |
+| `sbdb_spec_T` | | Tholen taxonomic class from the SBDB. |
+| `sbdb_spec_B` | | SMASSII taxonomic class from the SBDB. |
+| `g2026_period_lsm_hr` | h | Lomb–Scargle period of Greenstreet et al. (2026). |
+| `g2026_period_fourier_hr` | h | Fourier period of Greenstreet et al. (2026). |
+| `g2026_axial_elongation` | | Axial elongation of Greenstreet et al. (2026). |
+
 ## How to read the catalogue
 
 Open [`mvroc_quickstart.ipynb`](mvroc_quickstart.ipynb) from this folder.
@@ -163,6 +185,7 @@ print(mvroc["provid"].nunique(), "asteroids")
 | File | Content |
 |---|---|
 | `gallery/orbital_distribution.png` | Orbital classes of all matched objects, the MOI and the MIC |
+| `gallery/mvroc_vs_literature_periods.png` | Catalogue periods against Greenstreet et al. and SBDB |
 | `gallery/Medellin-VROC-team.webp` | Catalogue team |
 | `gallery/mvroc-sbdb-periods.png` | Earlier comparison of rotation periods with the literature |
 | `gallery/MVROC-classification.png` | Earlier classification figure |

@@ -1,7 +1,7 @@
 # MVROC pipeline driver pattern
 
 How to write a stage driver under `pipeline/`. Global variables and helpers of the pipeline: `mvroc_common.py` . Reference implementations:
-`crossmatches.py`, `orbits.py`, `classification.py`, `states.py`, `mois.py`,
+`crossmatches.py`, `orbits.py`, `classification.py`, `states.py`, `mois.py`, `legacy.py`,
 `periodograms.py`, `foldings.py`, `mics_OI.py`, `solutions.py`, `taxonomies.py`,
 `mvroc.py`, `products.py`.
 
@@ -40,6 +40,7 @@ pipeline/                       # cwd for every driver
     classification/
     states/
     mois/
+    legacy/
     periodograms/
     foldings/
     mics/
@@ -55,6 +56,7 @@ pipeline/                       # cwd for every driver
   classification.py
   states.py
   mois.py
+  legacy.py
   periodograms.py
   foldings.py
   mics_OI.py
@@ -80,7 +82,18 @@ Large files are **gitignored**. From **`pipeline/`**:
 cd pipeline
 make install
 make get_gdrive_data
+make get_outputs
+make backup
 ```
+
+**`make backup`** packs `outputs/` into `mvroc_pipeline_outputs.tar.gz`
+and copies that archive to `gdrive-repo/mvroc-pipeline-data/` with
+`rsync`. The link `pipeline/gdrive-repo` must exist. If the archive is
+already on Drive, it must be downloaded locally before the copy.
+
+**`make get_outputs`** downloads that archive from Google Drive and
+unpacks it into `outputs/`. It stops on the master copy, which contains
+`.lock_master`. That lock file is not published on GitHub.
 
 **`make get_gdrive_data`** pulls the mirrored tree from
 [mvroc-pipeline-data](https://drive.google.com/drive/folders/1gddbkDYiGWRI4pVhKPfR5AGp5dNpTrBW?usp=drive_link)
@@ -90,8 +103,8 @@ and **skips** paths that already exist locally:
 |--------------------------------|------|
 | `inputs/obs_sbn_X05_full.parquet` | Rubin MPC observations (X05) |
 | `inputs/mpcorb_extended.dat.gz` | MPCORB extended orbital elements |
-| `outputs/mois/mois.parquet` | MOI-filtered observations |
-| `outputs/states/states.parquet` | Geometry + absolute magnitude H |
+| `inputs/greenstreet_et_al-2026.csv` | Greenstreet et al. (2026) rotation table |
+| `mvroc_pipeline_outputs.tar.gz` | Packed `outputs/`, restored by `make get_outputs` |
 
 Share that Drive folder as *Anyone with the link / Viewer* so `gdown` can
 list and download it.
@@ -171,15 +184,16 @@ file named `photometry.*`.
 | 3 | `classification` | `outputs/orbits/orbits.csv` | `outputs/classification/classification.csv`, `classification_figures/orbital_distribution.webp`, `classification.log` |
 | 4 | `states` | `outputs/orbits/orbits.csv`, `inputs/obs_sbn_X05_full.parquet`, `inputs/kernels/naif0012.tls`, `inputs/kernels/gm_de440.tpc`, `inputs/kernels/de440s.bsp` | `outputs/states/states.parquet`, `states.log` |
 | 5 | `mois` | `inputs/obs_sbn_X05_full.parquet`, `outputs/states/states.parquet`, `outputs/crossmatches/crossmatches.csv` | `outputs/mois/mois.parquet`, `mois.log` |
-| 6 | `periodograms` | photometry = mois + states + crossmatches | `outputs/periodograms/periodograms.csv`, `periodograms_figures/*_periodogram.webp`, `periodograms.log` |
-| 7 | `foldings` | `outputs/periodograms/periodograms.csv` + photometry | `outputs/foldings/foldings.csv`, `foldings_figures/*_folding.webp`, `foldings.log` |
-| 8 | `mics` | `outputs/foldings/foldings_figures/.gallapp_multi`, `outputs/foldings/foldings.csv`, `outputs/periodograms/periodograms.csv` | `outputs/mics/mics.csv`, `mics.log` |
-| 9 | `solutions` | `outputs/mics/mics.csv` + photometry | `outputs/solutions/solutions.csv`, `solutions_figures/*_S*_solution.webp`, `solutions.log` |
-| 10 | `taxonomies` | `outputs/solutions/solutions.csv` (colors `g-r`, `r-i`, `i-z`) | `outputs/taxonomies/taxonomies.csv`, `taxonomies_figures/*_taxonomy.webp`, `taxonomies_figures/taxonomies_overview.webp`, `taxonomies.log` |
-| 11 | `mvroc` | `outputs/solutions/solutions.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/mics/mics.csv`, `outputs/periodograms/periodograms.csv`, `outputs/orbits/orbits.csv`, `outputs/classification/classification.csv`, `outputs/crossmatches/crossmatches.csv`, photometry | `outputs/mvroc/mvroc.csv`, `pipeline-counts.tex`, `mvroc.log` |
-| 12 | `products` | `outputs/mvroc/mvroc.csv`, `outputs/classification/classification.csv`, `outputs/orbits/orbits.csv`, `outputs/mois/mois.parquet`, `outputs/mics/mics.csv`, `outputs/foldings/foldings_figures/`, `outputs/solutions/solutions_figures/` | `../products/gallery/orbital_distribution.png`, `../products/figures/folding_figures/`, `../products/figures/solution_figures/`, `../products/releases/mvroc_YYYYMMDD.csv`, `../products/mvroc_latest.csv`, `../products/mvroc_quickstart.ipynb`, `outputs/products/products.log` |
+| 6 | `legacy` | `outputs/mois/mois.parquet`, `outputs/crossmatches/crossmatches.csv`, `inputs/greenstreet_et_al-2026.csv`, JPL SBDB query API | `outputs/legacy/legacy.csv`, `legacy.log` |
+| 7 | `periodograms` | photometry = mois + states + crossmatches | `outputs/periodograms/periodograms.csv`, `periodograms_figures/*_periodogram.webp`, `periodograms.log` |
+| 8 | `foldings` | `outputs/periodograms/periodograms.csv` + photometry | `outputs/foldings/foldings.csv`, `foldings_figures/*_folding.webp`, `foldings.log` |
+| 9 | `mics` | `outputs/foldings/foldings_figures/.gallapp_multi`, `outputs/foldings/foldings.csv`, `outputs/periodograms/periodograms.csv` | `outputs/mics/mics.csv`, `mics.log` |
+| 10 | `solutions` | `outputs/mics/mics.csv` + photometry | `outputs/solutions/solutions.csv`, `solutions_figures/*_S*_solution.webp`, `solutions.log` |
+| 11 | `taxonomies` | `outputs/solutions/solutions.csv` (colors `g-r`, `r-i`, `i-z`) | `outputs/taxonomies/taxonomies.csv`, `taxonomies_figures/*_taxonomy.webp`, `taxonomies_figures/taxonomies_overview.webp`, `taxonomies.log` |
+| 12 | `mvroc` | `outputs/solutions/solutions.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/mics/mics.csv`, `outputs/periodograms/periodograms.csv`, `outputs/orbits/orbits.csv`, `outputs/classification/classification.csv`, `outputs/crossmatches/crossmatches.csv`, `outputs/legacy/legacy.csv`, photometry | `outputs/mvroc/mvroc.csv`, `pipeline-counts.tex`, `mvroc.log` |
+| 13 | `products` | `outputs/mvroc/mvroc.csv`, `outputs/classification/classification.csv`, `outputs/orbits/orbits.csv`, `outputs/mois/mois.parquet`, `outputs/mics/mics.csv`, `outputs/foldings/foldings_figures/`, `outputs/solutions/solutions_figures/` | `../products/gallery/orbital_distribution.png`, `../products/gallery/mvroc_vs_literature_periods.png`, `../products/figures/folding_figures/`, `../products/figures/solution_figures/`, `../products/releases/mvroc_YYYYMMDD.csv`, `../products/mvroc_latest.csv`, `../products/mvroc_quickstart.ipynb`, `outputs/products/products.log` |
 
-`crossmatches`, `orbits`, `classification`, `states`, `mois` and `mics` have drivers.
+`crossmatches`, `orbits`, `classification`, `states`, `mois`, `legacy` and `mics` have drivers.
 Column schemas still apply (Appendix A).
 
 `taxonomies` runs after `solutions` and before `mvroc`. Until `solutions.py` has run over the full
@@ -207,7 +221,8 @@ written by `solutions.py`.
 
 ```text
 inputs → crossmatches → orbits → classification → states → mois
-  → periodograms → foldings → mics → solutions → taxonomies
+   → legacy
+   → periodograms → foldings → mics → solutions → taxonomies
   → mvroc
 ```
 
@@ -322,6 +337,7 @@ and writes:
 classification figures and writes the public products:
 
 - `../products/gallery/orbital_distribution.png` (all, MOI and MIC class histograms)
+- `../products/gallery/mvroc_vs_literature_periods.png` (catalogue periods against Greenstreet et al. and SBDB)
 - `../products/figures/folding_figures/` (copy of `outputs/foldings/foldings_figures/`)
 - `../products/figures/solution_figures/` (copy of `outputs/solutions/solutions_figures/`)
 - `../products/releases/mvroc_YYYYMMDD.csv` (catalogue release of that day)
@@ -433,7 +449,7 @@ Figure stems:
 | foldings | `outputs/foldings/foldings_figures/<provid>_folding.webp` |
 | solutions | `outputs/solutions/solutions_figures/<provid>_S<solution_id>_solution.webp` |
 | taxonomies | `outputs/taxonomies/taxonomies_figures/<provid>_taxonomy.webp`, `outputs/taxonomies/taxonomies_figures/taxonomies_overview.webp` |
-| products | `../products/gallery/orbital_distribution.png` |
+| products | `../products/gallery/orbital_distribution.png`, `../products/gallery/mvroc_vs_literature_periods.png` |
 
 ---
 
@@ -972,6 +988,26 @@ when it has Nobs >= 100 in the original list, is present in
 
 ---
 
+### A.6b `outputs/legacy/legacy.csv`
+
+Literature properties of the MOI, written by `legacy.py`. **One row per
+object, source and property.** A property with no value is left out.
+
+| Column | Meaning |
+|--------|---------|
+| `source` | `sbdb` or `g2026` |
+| `provid` | MOI designation |
+| `fullname` | Name written by the literature source |
+| `parameter` | SBDB physical field, or `period_lsm_hr`, `period_fourier_hr`, `axial_elongation` |
+| `value` | Literature value |
+| `sigma` | Uncertainty when the source gives one |
+| `reference` | `JPL SBDB` or `Greenstreet et al. 2026` |
+| `note` | Empty in the current table |
+
+Also written: `outputs/legacy/legacy.log` — mirrored stdout.
+
+---
+
 ### A.7 `outputs/periodograms/periodograms.csv`
 
 Democratic period search. **One row per asteroid.**
@@ -1153,6 +1189,8 @@ asteroid. `mvroc.csv` is rewritten on every run.
 | `p_rot_dem_h`, `votes_dem`, `n_series_dem`, `bands_dem` | Democratic period search |
 | solution columns | Every `solutions.csv` column except `provid` and `solution_id`, including fold metrics, solution band counts and colors |
 | taxonomy columns | Every `taxonomies.csv` column except `provid` and `solution_id` |
+| `sbdb_H`, `sbdb_G`, `sbdb_diameter`, `sbdb_extent`, `sbdb_GM`, `sbdb_density`, `sbdb_rot_per`, `sbdb_pole`, `sbdb_albedo`, `sbdb_BV`, `sbdb_UB`, `sbdb_IR`, `sbdb_spec_T`, `sbdb_spec_B` | SBDB physical properties of the asteroid |
+| `g2026_period_lsm_hr`, `g2026_period_fourier_hr`, `g2026_axial_elongation` | Greenstreet et al. (2026) period and axial elongation |
 
 Also written under `outputs/mvroc/`:
 
@@ -1169,6 +1207,7 @@ repository root.
 | Path | Meaning |
 |------|---------|
 | `products/gallery/orbital_distribution.png` | Orbital classes of all objects, the MOI and the MIC |
+| `products/gallery/mvroc_vs_literature_periods.png` | Catalogue periods against Greenstreet et al. and SBDB |
 | `products/figures/folding_figures/` | Folding figures and gallapp class files for public classification |
 | `products/figures/solution_figures/` | Solution figures and gallapp class files for public classification |
 | `products/releases/mvroc_YYYYMMDD.csv` | Catalogue release named with the products date |

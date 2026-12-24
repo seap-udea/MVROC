@@ -26,7 +26,7 @@ The catalogue was built by Team 5 at [Open Tools, Open Sky: Doing LSST Science w
 | Path | Role |
 |---|---|
 | [`pipeline/`](pipeline/) | Stage drivers, `inputs/`, and `outputs/` |
-| [`pipeline/QUICKSTART.md`](pipeline/QUICKSTART.md) | Fresh-clone setup and how to run the pipeline |
+| [`pipeline/README.md`](pipeline/README.md) | Setup, outputs download and how to run the pipeline |
 | [`pipeline/PATTERN.md`](pipeline/PATTERN.md) | Driver layout, stage order and column schemas |
 | [`products/`](products/) | Public catalogue, figures and the column guide |
 | [`products/mvroc_latest.csv`](products/mvroc_latest.csv) | Latest catalogue release |
@@ -34,7 +34,7 @@ The catalogue was built by Team 5 at [Open Tools, Open Sky: Doing LSST Science w
 | [`products/gallery/`](products/gallery/) | Figures used by this README |
 | [`paper/`](paper/) | Catalogue paper and its figures |
 
-Pipeline scripts run with cwd = `pipeline/` and write `outputs/`. The last stage, `products.py`, writes the public files under `products/`. New clone: start with [`pipeline/QUICKSTART.md`](pipeline/QUICKSTART.md).
+Pipeline scripts run with cwd = `pipeline/` and write `outputs/`. The last stage, `products.py`, writes the public files under `products/`. New clone: start with [`pipeline/README.md`](pipeline/README.md).
 
 ## Inputs
 
@@ -44,6 +44,7 @@ Raw downloads live under [`pipeline/inputs/`](pipeline/inputs/). Large files are
 |---|---|---|
 | `obs_sbn_X05_full.parquet` | Parquet | Original Rubin MPC observations (12 October 2026; 8,078,546 rows) |
 | `mpcorb_extended.dat.gz` | gzip text | MPCORB extended orbital elements (Minor Planet Center) |
+| `greenstreet_et_al-2026.csv` | CSV | Rotation periods and axial elongations of Greenstreet et al. (2026) |
 | `kernels/naif0012.tls` | SPICE text kernel | Leap seconds (UTC -> ephemeris time) |
 | `kernels/gm_de440.tpc` | SPICE text kernel | GM of the Sun (DE440) |
 | `kernels/de440s.bsp` | SPICE binary kernel | Planetary ephemeris (Earth position) |
@@ -54,10 +55,11 @@ Download from `pipeline/`:
 cd pipeline
 make install
 make get_gdrive_data
+make get_outputs
 make get_public_data
 ```
 
-Without `make`, run `python -m pip install -r .bin/requirements.txt`, `python .bin/get_gdrive_data.py` and `python .bin/get_public_data.py` from `pipeline/`.
+Without `make`, run `python -m pip install -r .bin/requirements.txt`, `python .bin/get_gdrive_data.py`, `python .bin/get_pipeline_outputs.py` and `python .bin/get_public_data.py` from `pipeline/`. `make get_outputs` does not run on the master copy.
 
 ## Catalogue
 

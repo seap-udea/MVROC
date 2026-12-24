@@ -1,4 +1,4 @@
-.PHONY: help install get_gdrive_data get_public_data cleanall cleanstep
+.PHONY: help install get_gdrive_data get_public_data get_outputs backup cleanall cleanstep
 
 # cwd for these targets is pipeline/ (same as the stage drivers).
 
@@ -10,6 +10,7 @@ STAGE_DIRS = \
 	outputs/classification/classification_figures \
 	outputs/states \
 	outputs/mois \
+	outputs/legacy \
 	outputs/periodograms \
 	outputs/periodograms/periodograms_figures \
 	outputs/foldings \
@@ -24,14 +25,16 @@ STAGE_DIRS = \
 	outputs/products
 
 # Stage names accepted by cleanstep (outputs/<STEP>).
-STAGES = crossmatches orbits classification states mois periodograms foldings mics solutions taxonomies mvroc products
+STAGES = crossmatches orbits classification states mois legacy periodograms foldings mics solutions taxonomies mvroc products
 
 help:
 	@echo "MVROC pipeline"
 	@echo ""
 	@echo "  make install          - Install Python deps from .bin/requirements.txt"
-	@echo "  make get_gdrive_data  - Download pipeline data from Google Drive"
+	@echo "  make get_gdrive_data  - Download pipeline inputs from Google Drive"
 	@echo "  make get_public_data  - Refresh obs + MPCORB; fetch SPICE kernels from Drive"
+	@echo "  make get_outputs      - Download and unpack the outputs archive from Drive"
+	@echo "  make backup           - Pack outputs and copy the archive to Google Drive"
 	@echo "  make cleanall         - Remove stage outputs; keep code and inputs"
 	@echo "  make cleanstep STEP=periodograms  - Remove outputs of one stage"
 	@echo ""
@@ -44,6 +47,12 @@ get_public_data:
 
 get_gdrive_data:
 	python3 .bin/get_gdrive_data.py
+
+get_outputs:
+	python3 .bin/get_pipeline_outputs.py
+
+backup:
+	python3 .bin/backup_pipeline_outputs.py
 
 # Permanent gallapp class list for folding classification.
 GALLAPP_CLASSES = outputs/foldings/.gallapp_classes

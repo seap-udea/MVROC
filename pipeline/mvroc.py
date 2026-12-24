@@ -5,7 +5,8 @@ Stage: mvroc
 Upstream: outputs/solutions/solutions.csv, outputs/taxonomies/taxonomies.csv,
 outputs/mics/mics.csv, outputs/periodograms/periodograms.csv,
 outputs/orbits/orbits.csv, outputs/classification/classification.csv,
-outputs/crossmatches/crossmatches.csv, photometry (mois, states, crossmatches)
+outputs/crossmatches/crossmatches.csv, outputs/legacy/legacy.csv,
+photometry (mois, states, crossmatches)
 Downstream: products
 
 Usage (always from the pipeline/ directory):
@@ -17,7 +18,8 @@ Usage (always from the pipeline/ directory):
 One row per retained rotation solution. Object fields are repeated on every
 solution of that asteroid: identifiers, observation summary, mean absolute
 magnitude in each band, the orbit used, and the orbital class. The row then
-carries the photometric solution and the taxonomic result.
+carries the photometric solution and the taxonomic result. Literature
+properties of the same asteroid are stored as sbdb_* and g2026_*.
 mvroc.csv is rewritten on every run.
 """
 
@@ -30,6 +32,7 @@ import numpy as np
 import pandas as pd
 
 import classification as cl
+import legacy as lg
 import mvroc_common as mv
 import solutions as so
 import taxonomies as tx
@@ -71,6 +74,11 @@ PERIODOGRAMS_CSV = "outputs/periodograms/periodograms.csv"
 ORBITS_CSV = mv.ORBITS_CSV
 CLASSIFICATION_CSV = "outputs/classification/classification.csv"
 CROSSMATCHES_CSV = mv.CROSSMATCHES_CSV
+LEGACY_CSV = "outputs/legacy/legacy.csv"
+SBDB_TEXT_FIELDS = {"extent", "pole", "spec_T", "spec_B"}
+SBDB_COLUMNS = [f"sbdb_{name}" for name in lg.SBDB_PHYS_FIELDS]
+G2026_COLUMNS = [f"{lg.GREENSTREET_SOURCE}_{name}" for name in lg.GREENSTREET_FIELDS]
+LEGACY_COLUMNS = SBDB_COLUMNS + G2026_COLUMNS
 
 FILTERS = ("u", "g", "r", "i", "z", "y")
 BAND_LETTER = {"Lu": "u", "Lg": "g", "Lr": "r", "Li": "i", "Lz": "z", "Ly": "y"}
@@ -105,7 +113,7 @@ RESULTS_COLUMNS = [
     "votes_dem",
     "n_series_dem",
     "bands_dem",
-] + SOLUTION_COLUMNS + TAXONOMY_COLUMNS
+] + SOLUTION_COLUMNS + TAXONOMY_COLUMNS + LEGACY_COLUMNS
 
 UPSTREAM_FILES = [
     SOLUTIONS_CSV,
@@ -119,6 +127,7 @@ UPSTREAM_FILES = [
     mv.STATES_PARQUET,
     mv.OBSERVATIONS_PARQUET,
     GALLAPP_MULTI,
+    LEGACY_CSV,
 ]
 
 # ---------------------------------------------------------------------------
@@ -194,6 +203,42 @@ def observation_summary(photometry):
             )
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+def legacy_table():
+    """Literature properties of each asteroid, one column per source and field.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Columns provid and LEGACY_COLUMNS. A missing property is NaN.
+
+    Examples
+    --------
+    >>> "sbdb_H" in legacy_table().columns
+    True
+    """
+    raw = pd.read_csv(LEGACY_CSV)
+    raw["provid"] = raw["provid"].astype(str).str.strip()
+    raw["source"] = raw["source"].astype(str).str.strip()
+    raw["parameter"] = raw["parameter"].astype(str).str.strip()
+    table = pd.DataFrame({"provid": raw["provid"].drop_duplicates()})
+    sources = (
+        ("sbdb", "sbdb_", lg.SBDB_PHYS_FIELDS),
+        (lg.GREENSTREET_SOURCE, f"{lg.GREENSTREET_SOURCE}_", lg.GREENSTREET_FIELDS),
+    )
+    for source, prefix, fields in sources:
+        part = raw[raw["source"] == source]
+        for field in fields:
+            column = prefix + field
+            values = part.loc[part["parameter"] == field, ["provid", "value"]]
+            values = values.drop_duplicates("provid", keep="first")
+            mapped = table["provid"].map(values.set_index("provid")["value"])
+            if source == "sbdb" and field in SBDB_TEXT_FIELDS:
+                table[column] = mapped
+            else:
+                table[column] = pd.to_numeric(mapped, errors="coerce")
+    return table
 
 
 def object_table(photometry):
@@ -280,6 +325,9 @@ def object_table(photometry):
         on="provid",
         how="left",
     )
+
+    # --> Literature properties of SBDB and Greenstreet et al. (2026).
+    objects = objects.merge(legacy_table(), on="provid", how="left")
     return objects
 
 
@@ -670,7 +718,7 @@ def mvroc_mvroc():
     Must be launched from the pipeline/ directory.
     Stage: mvroc
     Upstream: solutions, taxonomies, mics, periodograms, orbits,
-    classification, crossmatches and MOI photometry
+    classification, crossmatches, legacy and MOI photometry
     Downstream: products
 
     Command-line
@@ -700,6 +748,8 @@ def mvroc_mvroc():
         MPC designation, permanent number and Rubin aliases.
     outputs/mois/mois.parquet, outputs/states/states.parquet
         Observation times, band counts and absolute magnitude H.
+    outputs/legacy/legacy.csv
+        SBDB and Greenstreet properties of the MOI, one row per property.
 
     Outputs
     -------
