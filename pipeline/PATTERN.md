@@ -326,9 +326,12 @@ classification figures and writes the public products:
 - `../products/figures/solution_figures/` (copy of `outputs/solutions/solutions_figures/`)
 - `../products/releases/mvroc_YYYYMMDD.csv` (catalogue release of that day)
 - `../products/mvroc_latest.csv` (symbolic link to the latest release)
+- `../products/RELEASE.md` (yields of the latest release)
 - `../products/mvroc_quickstart.ipynb` (reads `mvroc_latest.csv`)
-- `../products/README.md` (column guide of the public catalogue)
 - `outputs/products/products.log`
+
+`../products/README.md` is the static column guide of the public catalogue.
+It does not store the object counts of a release.
 
 The shared helpers are `mvroc_common.py`. `mvroc.py` is the catalogue driver.
 `products.py` publishes that catalogue.
@@ -1170,8 +1173,9 @@ repository root.
 | `products/figures/solution_figures/` | Solution figures and gallapp class files for public classification |
 | `products/releases/mvroc_YYYYMMDD.csv` | Catalogue release named with the products date |
 | `products/mvroc_latest.csv` | Symbolic link to the latest dated release |
+| `products/RELEASE.md` | Yields of the latest release, rewritten by `products.py` |
 | `products/mvroc_quickstart.ipynb` | Notebook that reads `mvroc_latest.csv` |
-| `products/README.md` | Contents of `products/` and the catalogue columns |
+| `products/README.md` | Static contents of `products/` and the catalogue columns |
 
 Also written under `pipeline/outputs/products/`:
 

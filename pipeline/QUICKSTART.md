@@ -112,7 +112,7 @@ inputs
 | 9 | `solutions` | `solutions.py` | 739 | 4.5 min (365 ms/object) | needs `mics.csv` |
 | 10 | `taxonomies` | `taxonomies.py` | 739 | 1.6 min (130 ms/object) | needs `solutions.csv` (colors g-r, r-i, i-z) |
 | 11 | `mvroc` | `mvroc.py` | 739 | 0.8 min (65 ms/object) | joins each solution into `outputs/mvroc/mvroc.csv` and, with `all`, writes `pipeline-counts.tex` |
-| 12 | `products` | `products.py` | 739 | 0.1 min | last stage; writes `../products/gallery/orbital_distribution.png`, copies the folding and solution figures, and releases `../products/releases/mvroc_YYYYMMDD.csv` |
+| 12 | `products` | `products.py` | 739 | 0.1 min | last stage; writes `../products/gallery/orbital_distribution.png`, copies the folding and solution figures, releases `../products/releases/mvroc_YYYYMMDD.csv` and writes `../products/RELEASE.md` |
 
 Number of objects and CPU time are for the data available in November 2026.
 The times come from the stage logs in `outputs/`. Classification was timed
@@ -255,6 +255,7 @@ to `../products/figures/folding_figures/` and the solution figures to
 for public classification. It copies `outputs/mvroc/mvroc.csv` to
 `../products/releases/mvroc_YYYYMMDD.csv`, where the date is the day of the
 products run, and points `../products/mvroc_latest.csv` at that
+release. It writes `../products/RELEASE.md` with the yields of that
 release. `../products/mvroc_quickstart.ipynb` shows how to read
 `mvroc_latest.csv`. Column meanings are in `../products/README.md`.
 
