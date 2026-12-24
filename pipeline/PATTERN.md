@@ -3,7 +3,7 @@
 How to write a stage driver under `pipeline/`. Global variables and helpers of the pipeline: `mvroc_common.py` . Reference implementations:
 `crossmatches.py`, `orbits.py`, `classification.py`, `states.py`, `mois.py`,
 `periodograms.py`, `foldings.py`, `mics_OI.py`, `solutions.py`, `taxonomies.py`,
-`mvroc.py`.
+`mvroc.py`, `products.py`.
 
 ---
 
@@ -46,8 +46,10 @@ pipeline/                       # cwd for every driver
     solutions/
     taxonomies/
     mvroc/
+    products/
   mvroc_common.py
   mvroc.py
+  products.py
   crossmatches.py
   orbits.py
   classification.py
@@ -174,7 +176,8 @@ file named `photometry.*`.
 | 8 | `mics` | `outputs/foldings/foldings_figures/.gallapp_multi`, `outputs/foldings/foldings.csv`, `outputs/periodograms/periodograms.csv` | `outputs/mics/mics.csv`, `mics.log` |
 | 9 | `solutions` | `outputs/mics/mics.csv` + photometry | `outputs/solutions/solutions.csv`, `solutions_figures/*_S*_solution.webp`, `solutions.log` |
 | 10 | `taxonomies` | `outputs/solutions/solutions.csv` (colors `g-r`, `r-i`, `i-z`) | `outputs/taxonomies/taxonomies.csv`, `taxonomies_figures/*_taxonomy.webp`, `taxonomies_figures/taxonomies_overview.webp`, `taxonomies.log` |
-| 11 | `mvroc` | `outputs/solutions/solutions.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/mics/mics.csv`, `outputs/periodograms/periodograms.csv`, `outputs/orbits/orbits.csv`, `outputs/classification/classification.csv`, `outputs/crossmatches/crossmatches.csv`, photometry | `outputs/mvroc/mvroc.csv`, `pipeline-counts.tex`, `mvroc_figures/orbital_distribution.webp`, `mvroc.log` |
+| 11 | `mvroc` | `outputs/solutions/solutions.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/mics/mics.csv`, `outputs/periodograms/periodograms.csv`, `outputs/orbits/orbits.csv`, `outputs/classification/classification.csv`, `outputs/crossmatches/crossmatches.csv`, photometry | `outputs/mvroc/mvroc.csv`, `pipeline-counts.tex`, `mvroc.log` |
+| 12 | `products` | `outputs/mvroc/mvroc.csv`, `outputs/classification/classification.csv`, `outputs/orbits/orbits.csv`, `outputs/mois/mois.parquet`, `outputs/mics/mics.csv`, `outputs/foldings/foldings_figures/`, `outputs/solutions/solutions_figures/` | `../products/gallery/orbital_distribution.png`, `../products/figures/folding_figures/`, `../products/figures/solution_figures/`, `../products/releases/mvroc_YYYYMMDD.csv`, `../products/mvroc_latest.csv`, `../products/mvroc_quickstart.ipynb`, `outputs/products/products.log` |
 
 `crossmatches`, `orbits`, `classification`, `states`, `mois` and `mics` have drivers.
 Column schemas still apply (Appendix A).
@@ -313,10 +316,22 @@ and writes:
 
 - `outputs/mvroc/mvroc.csv` (one row per solution; rewritten on every run)
 - `outputs/mvroc/pipeline-counts.tex` (LaTeX counts, written by `all`)
-- `outputs/mvroc/mvroc_figures/orbital_distribution.webp` (all, MOI and MIC class histograms)
 - `outputs/mvroc/mvroc.log`
 
+**`products.py`** is the last stage. It reads the catalogue and the
+classification figures and writes the public products:
+
+- `../products/gallery/orbital_distribution.png` (all, MOI and MIC class histograms)
+- `../products/figures/folding_figures/` (copy of `outputs/foldings/foldings_figures/`)
+- `../products/figures/solution_figures/` (copy of `outputs/solutions/solutions_figures/`)
+- `../products/releases/mvroc_YYYYMMDD.csv` (catalogue release of that day)
+- `../products/mvroc_latest.csv` (symbolic link to the latest release)
+- `../products/mvroc_quickstart.ipynb` (reads `mvroc_latest.csv`)
+- `../products/README.md` (column guide of the public catalogue)
+- `outputs/products/products.log`
+
 The shared helpers are `mvroc_common.py`. `mvroc.py` is the catalogue driver.
+`products.py` publishes that catalogue.
 
 ---
 
@@ -333,6 +348,7 @@ python foldings.py all
 python solutions.py "1981 US22"
 python taxonomies.py all
 python mvroc.py all
+python products.py all
 ```
 
 Create the output directory once at driver start:
@@ -414,7 +430,7 @@ Figure stems:
 | foldings | `outputs/foldings/foldings_figures/<provid>_folding.webp` |
 | solutions | `outputs/solutions/solutions_figures/<provid>_S<solution_id>_solution.webp` |
 | taxonomies | `outputs/taxonomies/taxonomies_figures/<provid>_taxonomy.webp`, `outputs/taxonomies/taxonomies_figures/taxonomies_overview.webp` |
-| mvroc | `outputs/mvroc/mvroc_figures/orbital_distribution.webp` |
+| products | `../products/gallery/orbital_distribution.png` |
 
 ---
 
@@ -1049,6 +1065,8 @@ Final folded solutions for retained mics periods. **One row per solution.**
 | `provid` | Asteroid name |
 | `solution_id` | Id from `mics.solutions` |
 | `p_rot_h` | Rotation period (h) |
+| `baseline_d` | Time span of the observations that enter the fold (d) |
+| `baseline_prot` | That span in units of the rotation period |
 | `chi2_nu` | Reduced chi-square |
 | `n_peaks` | Peaks in the folded curve |
 | `power` | Fit / periodogram power |
@@ -1136,8 +1154,28 @@ asteroid. `mvroc.csv` is rewritten on every run.
 Also written under `outputs/mvroc/`:
 
 - `pipeline-counts.tex` — LaTeX macros of the reduction counts
-- `mvroc_figures/orbital_distribution.webp` — orbital classes of all objects, the MOI and the MIC
 - `mvroc.log` — mirrored stdout
+
+---
+
+### A.14 Public products (`../products/`)
+
+Written by `products.py all`, the last stage. Paths are relative to the
+repository root.
+
+| Path | Meaning |
+|------|---------|
+| `products/gallery/orbital_distribution.png` | Orbital classes of all objects, the MOI and the MIC |
+| `products/figures/folding_figures/` | Folding figures and gallapp class files for public classification |
+| `products/figures/solution_figures/` | Solution figures and gallapp class files for public classification |
+| `products/releases/mvroc_YYYYMMDD.csv` | Catalogue release named with the products date |
+| `products/mvroc_latest.csv` | Symbolic link to the latest dated release |
+| `products/mvroc_quickstart.ipynb` | Notebook that reads `mvroc_latest.csv` |
+| `products/README.md` | Contents of `products/` and the catalogue columns |
+
+Also written under `pipeline/outputs/products/`:
+
+- `products.log` — mirrored stdout
 
 -----
 [MVROC Team](https://github.com/seap-udea/MVROC) (2026-present)

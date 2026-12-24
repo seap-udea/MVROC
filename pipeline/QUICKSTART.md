@@ -96,7 +96,7 @@ The pipeline is sequential. Each driver reads earlier outputs only.
 inputs
   → crossmatches → orbits → classification → states → mois
   → periodograms → foldings → mics → solutions → taxonomies
-  → mvroc
+  → mvroc → products
 ```
 
 | Order | Stage | Driver today | Number objects | CPU time | Notes |
@@ -111,7 +111,8 @@ inputs
 | 8 | `mics` | `mics_OI.py` | 816 | < 0.1 min (< 10 ms/object) | human select-1..5 in `foldings_figures/.gallapp_multi` → `mics.csv`. j or g alone stay out; j or g plus a selected panel still enter |
 | 9 | `solutions` | `solutions.py` | 739 | 4.5 min (365 ms/object) | needs `mics.csv` |
 | 10 | `taxonomies` | `taxonomies.py` | 739 | 1.6 min (130 ms/object) | needs `solutions.csv` (colors g-r, r-i, i-z) |
-| 11 | `mvroc` | `mvroc.py` | 739 | 0.8 min (65 ms/object) | last stage; joins each solution into `outputs/mvroc/mvroc.csv` and, with `all`, writes `pipeline-counts.tex` and the three-panel class histogram |
+| 11 | `mvroc` | `mvroc.py` | 739 | 0.8 min (65 ms/object) | joins each solution into `outputs/mvroc/mvroc.csv` and, with `all`, writes `pipeline-counts.tex` |
+| 12 | `products` | `products.py` | 739 | 0.1 min | last stage; writes `../products/gallery/orbital_distribution.png`, copies the folding and solution figures, and releases `../products/releases/mvroc_YYYYMMDD.csv` |
 
 Number of objects and CPU time are for the data available in November 2026.
 The times come from the stage logs in `outputs/`. Classification was timed
@@ -125,6 +126,8 @@ below that resolution. The per-object value is the stage time divided by the
 number of objects in the table.
 
 `mics_OI.py` reads the gallapp classification and writes `outputs/mics/mics.csv`. An object marked only `j` or only `g` is not a MIC. An object that also has a selected panel enters even when `j` or `g` is present.
+
+`solutions.py` writes one folding figure per solution in `outputs/solutions/solutions_figures/`. The gallapp class list for those curves is `outputs/solutions/solutions_figures/.gallapp_classes`: `clean-fold` (c), `scattered` (s), `contaminated` (x), `phase-incomplete` (p), `low-amplitude` (a), `misaligned` (m), `undersampled` (u) and `excluded` (e). `make cleanstep STEP=solutions` keeps that class list.
 
 ### Orbital classes
 
@@ -206,6 +209,7 @@ python mics_OI.py all
 python solutions.py all
 python taxonomies.py all
 python mvroc.py all
+python products.py all
 ```
 
 `nproc=4` runs four asteroids at a time. Each worker loads its own copy of
@@ -235,15 +239,24 @@ foldings directly).
 Until `solutions.py` has run over the whole catalogue, complete that file with
 simulated rows: `python ../code/pipeline-dev/simulate_solutions.py`.
 
-`mvroc.py` is the last stage. It writes `outputs/mvroc/mvroc.csv`, one row per
+`mvroc.py` writes `outputs/mvroc/mvroc.csv`, one row per
 solution. The row repeats the object identifiers, the observation summary
 (`n_obs`, first and last epoch, band counts and mean `H`), the orbit, the
 orbital class, the MIC and periodogram context, every column of
 `solutions.csv` and every column of `taxonomies.csv`. `mvroc.csv` is rewritten
-on every run. With `all`, the same run writes `outputs/mvroc/pipeline-counts.tex`
-and `outputs/mvroc/mvroc_figures/orbital_distribution.webp`, the orbital-class
-histograms of all objects, the MOI and the MIC. The shared pipeline helpers
-live in `mvroc_common.py`.
+on every run. With `all`, the same run writes `outputs/mvroc/pipeline-counts.tex`.
+The shared pipeline helpers live in `mvroc_common.py`.
+
+`products.py` is the last stage. Run `python products.py all` after `mvroc.py all`.
+It writes `../products/gallery/orbital_distribution.png`, the orbital-class
+histograms of all objects, the MOI and the MIC. It copies the folding figures
+to `../products/figures/folding_figures/` and the solution figures to
+`../products/figures/solution_figures/`, including the gallapp class files used
+for public classification. It copies `outputs/mvroc/mvroc.csv` to
+`../products/releases/mvroc_YYYYMMDD.csv`, where the date is the day of the
+products run, and points `../products/mvroc_latest.csv` at that
+release. `../products/mvroc_quickstart.ipynb` shows how to read
+`mvroc_latest.csv`. Column meanings are in `../products/README.md`.
 
 ---
 
@@ -262,6 +275,7 @@ live in `mvroc_common.py`.
 - [ ] `python solutions.py "1981 US22"`
 - [ ] `python taxonomies.py all`
 - [ ] `python mvroc.py all`
+- [ ] `python products.py all`
 
 More detail: [`PATTERN.md`](PATTERN.md).
 
