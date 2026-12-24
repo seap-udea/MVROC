@@ -4,7 +4,7 @@
 
 The Medellín Vera Rubin Observatory Catalogue (MVROC) is a catalogue of photometric and dynamical properties of Solar System small bodies measured in the public Rubin observations reported to the Minor Planet Center. Each row of the catalogue is one retained rotation solution. An asteroid can contribute more than one row when more than one period folds the data well.
 
-The public table is [`products/mvroc_latest.csv`](products/mvroc_latest.csv): 1,148 solutions, 124 columns, 739 asteroids. It joins the designation, the observations, the orbit, the orbital class, the rotation solution, the colors and the photometric taxonomy. Column meanings are in [`products/README.md`](products/README.md). A missing value is NaN. [`mvroc.csv`](mvroc.csv) is a symbolic link to that latest release.
+The public table is [`products/mvroc_latest.csv`](products/mvroc_latest.csv): 1,148 solutions, 124 columns, 739 asteroids. It joins the designation, the observations, the orbit, the orbital class, the rotation solution, the colors and the photometric taxonomy. Column meanings are in [`products/README.md`](products/README.md). A missing value is NaN.
 
 ## Scientific team
 
@@ -33,7 +33,6 @@ The catalogue was built by Team 5 at [Open Tools, Open Sky: Doing LSST Science w
 | [`products/mvroc_quickstart.ipynb`](products/mvroc_quickstart.ipynb) | Notebook that reads the latest catalogue |
 | [`products/gallery/`](products/gallery/) | Figures used by this README |
 | [`paper/`](paper/) | Catalogue paper and its figures |
-| [`mvroc.csv`](mvroc.csv) | Symbolic link to [`products/mvroc_latest.csv`](products/mvroc_latest.csv) |
 
 Pipeline scripts run with cwd = `pipeline/` and write `outputs/`. The last stage, `products.py`, writes the public files under `products/`. New clone: start with [`pipeline/QUICKSTART.md`](pipeline/QUICKSTART.md).
 

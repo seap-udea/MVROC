@@ -2,35 +2,7 @@
 
 This folder holds the public products of the pipeline. The latest catalogue is [`mvroc_latest.csv`](mvroc_latest.csv). Each row is one retained rotation solution. An asteroid can contribute more than one row when more than one period folds the data well. A missing value is NaN.
 
-The dated releases stay in [`releases/`](releases/). [`mvroc_quickstart.ipynb`](mvroc_quickstart.ipynb) reads `mvroc_latest.csv`. Figures for the README and the paper live in [`gallery/`](gallery/). Folding figures and solution figures used for public classification live in [`figures/`](figures/).
-
-## Sample
-
-The current release contains 1,148 solutions of 739 asteroids and 124 columns. The measurements run from 2025-04-22 to 2026-03-07. Each asteroid has between 100 and 769 measurements (median 294). The sample contains 217,602 measurements in all. 426 asteroids are numbered. An orbit and a rotation period are filled for every asteroid. `H_r` is filled for 739 asteroids. `g-r` is filled for 1,146 solutions. A taxonomic class other than `no data` is filled for 285 solutions.
-
-The mean in each band is the average number of measurements among asteroids with at least one measurement in that band. The last row is the mean of `n_obs`.
-
-| Band | Asteroids with observations | Mean observations per asteroid |
-|---|---:|---:|
-| u | 298 | 35.5 |
-| g | 738 | 82.3 |
-| r | 739 | 107.8 |
-| i | 736 | 77.3 |
-| z | 192 | 41.1 |
-| y | 101 | 17.9 |
-| all | 739 | 294.5 |
-
-| Quantity | Minimum | Median | Maximum |
-|---|---:|---:|---:|
-| Measurements | 100 | 294 | 769 |
-| Observation span [d] | 0.087 | 8.99 | 234.3 |
-| Semimajor axis [au] | 1.26 | 2.71 | 76.53 |
-| Eccentricity | 0.006 | 0.130 | 0.561 |
-| Inclination [deg] | 0.45 | 8.19 | 33.01 |
-| $H_r$ [mag] | 6.34 | 17.49 | 24.92 |
-| Rotation period [h] | 0.083 | 4.95 | 48.0 |
-
-426 asteroids have one solution, 231 have two, 70 have three, 10 have four and 2 have five.
+The dated releases stay in [`releases/`](releases/). The counts of the latest release are in [`RELEASE.md`](RELEASE.md). [`mvroc_quickstart.ipynb`](mvroc_quickstart.ipynb) reads `mvroc_latest.csv`. Figures for the README and the paper live in [`gallery/`](gallery/). Folding figures and solution figures used for public classification live in [`figures/`](figures/).
 
 ## Columns
 
