@@ -3,7 +3,7 @@
 How to write a stage driver under `pipeline/`. Global variables and helpers of the pipeline: `mvroc_common.py` . Reference implementations:
 `crossmatches.py`, `orbits.py`, `classification.py`, `states.py`, `mois.py`, `legacy.py`,
 `periodograms.py`, `foldings.py`, `mics_OI.py`, `solutions.py`, `taxonomies.py`,
-`mvroc.py`, `products.py`.
+`shapefits.py`, `mvroc.py`, `products.py`.
 
 ---
 
@@ -46,6 +46,7 @@ pipeline/                       # cwd for every driver
     mics/
     solutions/
     taxonomies/
+    shapefits/
     mvroc/
     products/
   mvroc_common.py
@@ -62,6 +63,7 @@ pipeline/                       # cwd for every driver
   mics_OI.py
   solutions.py
   taxonomies.py
+  shapefits.py
   PATTERN.md
 ```
 
@@ -188,10 +190,11 @@ file named `photometry.*`.
 | 7 | `periodograms` | photometry = mois + states + crossmatches | `outputs/periodograms/periodograms.csv`, `periodograms_figures/*_periodogram.webp`, `periodograms.log` |
 | 8 | `foldings` | `outputs/periodograms/periodograms.csv` + photometry | `outputs/foldings/foldings.csv`, `foldings_figures/*_folding.webp`, `foldings.log` |
 | 9 | `mics` | `outputs/foldings/foldings_figures/.gallapp_multi`, `outputs/foldings/foldings.csv`, `outputs/periodograms/periodograms.csv` | `outputs/mics/mics.csv`, `mics.log` |
-| 10 | `solutions` | `outputs/mics/mics.csv` + photometry | `outputs/solutions/solutions.csv`, `solutions_figures/*_S*_solution.webp`, `solutions.log` |
+| 10 | `solutions` | `outputs/mics/mics.csv`, `outputs/orbits/orbits.csv` + photometry | `outputs/solutions/solutions.csv`, `solutions_figures/*_S*_solution.webp`, `solutions.log` |
 | 11 | `taxonomies` | `outputs/solutions/solutions.csv` (colors `g-r`, `r-i`, `i-z`) | `outputs/taxonomies/taxonomies.csv`, `taxonomies_figures/*_taxonomy.webp`, `taxonomies_figures/taxonomies_overview.webp`, `taxonomies.log` |
-| 12 | `mvroc` | `outputs/solutions/solutions.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/mics/mics.csv`, `outputs/periodograms/periodograms.csv`, `outputs/orbits/orbits.csv`, `outputs/classification/classification.csv`, `outputs/crossmatches/crossmatches.csv`, `outputs/legacy/legacy.csv`, photometry | `outputs/mvroc/mvroc.csv`, `pipeline-counts.tex`, `mvroc.log` |
-| 13 | `products` | `outputs/mvroc/mvroc.csv`, `outputs/classification/classification.csv`, `outputs/orbits/orbits.csv`, `outputs/mois/mois.parquet`, `outputs/mics/mics.csv`, `outputs/foldings/foldings_figures/`, `outputs/solutions/solutions_figures/` | `../products/gallery/orbital_distribution.png`, `../products/gallery/mvroc_vs_literature_periods.png`, `../products/figures/folding_figures/`, `../products/figures/solution_figures/`, `../products/releases/mvroc_YYYYMMDD.csv`, `../products/mvroc_latest.csv`, `../products/mvroc_quickstart.ipynb`, `outputs/products/products.log` |
+| 12 | `shapefits` | `outputs/taxonomies/taxonomies.csv`, `outputs/solutions/solutions.csv` + photometry | `outputs/shapefits/shapefits.csv`, `shapefits_figures/*_S*_shapefits.webp`, `shapefits.log` |
+| 13 | `mvroc` | `outputs/solutions/solutions.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/shapefits/shapefits.csv`, `outputs/mics/mics.csv`, `outputs/periodograms/periodograms.csv`, `outputs/orbits/orbits.csv`, `outputs/classification/classification.csv`, `outputs/crossmatches/crossmatches.csv`, `outputs/legacy/legacy.csv`, photometry | `outputs/mvroc/mvroc.csv`, `pipeline-counts.tex`, `mvroc.log` |
+| 14 | `products` | `outputs/mvroc/mvroc.csv`, `outputs/classification/classification.csv`, `outputs/orbits/orbits.csv`, `outputs/mois/mois.parquet`, `outputs/mics/mics.csv`, `outputs/foldings/foldings_figures/`, `outputs/solutions/solutions_figures/` | `../products/gallery/orbital_distribution.png`, `../products/gallery/mvroc_vs_literature_periods.png`, `../products/figures/folding_figures/`, `../products/figures/solution_figures/`, `../products/releases/mvroc_YYYYMMDD.csv`, `../products/mvroc_latest.csv`, `../products/mvroc_quickstart.ipynb`, `outputs/products/products.log` |
 
 `crossmatches`, `orbits`, `classification`, `states`, `mois`, `legacy` and `mics` have drivers.
 Column schemas still apply (Appendix A).
@@ -308,6 +311,7 @@ the solution.
 **`solutions.py`** reads:
 
 - `outputs/mics/mics.csv` (`solutions`, `periods_h`)
+- `outputs/orbits/orbits.csv` (`a`, for the orbital period of the baseline)
 - photometry via `mv.load_moi_photometry()`
 
 and writes:
@@ -326,6 +330,21 @@ and writes:
 - `outputs/taxonomies/taxonomies_figures/<provid>_taxonomy.webp`
 - `outputs/taxonomies/taxonomies_figures/taxonomies_overview.webp` (with `all`)
 - `outputs/taxonomies/taxonomies.log`
+
+**`shapefits.py`** reads:
+
+- `outputs/taxonomies/taxonomies.csv`
+- `outputs/solutions/solutions.csv` (`solution_id`, `p_rot_h`)
+- photometry via `mv.load_moi_photometry()`
+
+Points farther than twice the light-curve amplitude from the two-peak curve
+are excluded from the fit and from the reduced chi-square.
+
+and writes:
+
+- `outputs/shapefits/shapefits.csv` (one row per solution)
+- `outputs/shapefits/shapefits_figures/<provid>_S<solution_id>_shapefits.webp`
+- `outputs/shapefits/shapefits.log`
 
 **`mvroc.py`** joins the solution catalogue and writes:
 
@@ -567,11 +586,13 @@ One positional argument only:
 python <stage>.py "<provid>" | python <stage>.py <provid_with_underscores> | python <stage>.py all
 ```
 
-`periodograms.py` and `foldings.py` also accept `all quiet`. The terminal
+`periodograms.py`, `foldings.py` and `shapefits.py` also accept `all quiet`. The terminal
 then prints only the asteroid banner and the elapsed line
 (`elapsed`, progress, ok, fail). The log keeps the full text.
-`periodograms.py` also accepts `all nproc=4`, alone or with `quiet`.
-Workers compute the periodograms; the parent appends `periodograms.csv`.
+`periodograms.py` and `shapefits.py` also accept `all nproc=4`, alone or with `quiet`.
+Workers compute the fits; the parent appends the stage CSV.
+`shapefits.py` also accepts `force`, with one provid or with `all`. The
+previous rows and figures of each repeated asteroid are replaced.
 
 ```python
 # --> Check command-line arguments.
@@ -1105,7 +1126,7 @@ Final folded solutions for retained mics periods. **One row per solution.**
 | `solution_id` | Id from `mics.solutions` |
 | `p_rot_h` | Rotation period (h) |
 | `baseline_d` | Time span of the observations that enter the fold (d) |
-| `baseline_prot` | That span in units of the rotation period |
+| `baseline_porb` | That span in units of the orbital period |
 | `chi2_nu` | Reduced chi-square |
 | `n_peaks` | Peaks in the folded curve |
 | `power` | Fit / periodogram power |
@@ -1168,7 +1189,44 @@ Also written under `outputs/taxonomies/`:
 
 ---
 
-### A.13 `outputs/mvroc/mvroc.csv`
+### A.13 `outputs/shapefits/shapefits.csv`
+
+Contact-binary and ellipsoid fits of every retained solution. **One row per
+solution** of `solutions.csv`. The folded magnitudes are color-corrected onto
+the reference filter of the solution. `chi_r_sph` and `chi_r_ell` are the
+reduced chi-square of the two models. `absr_deltam_sph` and `absr_deltam_ell`
+are the mean absolute residual divided by the peak-to-peak amplitude of
+that model.
+
+| Column | Meaning |
+|--------|---------|
+| `provid` | Asteroid name |
+| `solution_id` | Id from `solutions.solution_id` |
+| `p_rot_h` | Rotation period of the solution (h) |
+| `chi_r_sph` | Reduced chi-square of the touching-spheres fit |
+| `absr_deltam_sph` | Mean absolute residual divided by `amp_sph` |
+| `q_sph`, `q_sph_err` | Canonical radius ratio, at most 1, and its error |
+| `phi_sph_deg`, `phi_sph_err_deg` | Aspect angle of the contact binary (deg) |
+| `amp_sph` | Peak-to-peak amplitude of the contact-binary model |
+| `m_mid_sph` | Midpoint magnitude of the contact-binary model |
+| `m_sep` | Magnitude when the two spheres are fully separated |
+| `p_rot_sph_h` | Rotation period fitted by the contact-binary model (h) |
+| `chi_r_ell` | Reduced chi-square of the ellipsoid fit |
+| `absr_deltam_ell` | Mean absolute residual divided by `amp_ell` |
+| `b_over_a`, `b_over_a_err` | Ellipsoid axis ratio and its error |
+| `amp_ell` | Peak-to-peak amplitude of the ellipsoid model |
+| `m_mid_ell` | Midpoint magnitude of the ellipsoid model |
+| `m_ab` | Magnitude of the ellipsoid a-b face |
+| `p_rot_ell_h` | Rotation period fitted by the ellipsoid model (h) |
+
+Also written under `outputs/shapefits/`:
+
+- `shapefits_figures/<provid>_S<solution_id>_shapefits.webp` — folded curve, both models, residuals and drawings
+- `shapefits.log` — mirrored stdout
+
+---
+
+### A.14 `outputs/mvroc/mvroc.csv`
 
 Catalogue join written by `mvroc.py`. **One row per solution** of
 `solutions.csv`. Object fields are repeated on every solution of the same
@@ -1189,6 +1247,7 @@ asteroid. `mvroc.csv` is rewritten on every run.
 | `p_rot_dem_h`, `votes_dem`, `n_series_dem`, `bands_dem` | Democratic period search |
 | solution columns | Every `solutions.csv` column except `provid` and `solution_id`, including fold metrics, solution band counts and colors |
 | taxonomy columns | Every `taxonomies.csv` column except `provid` and `solution_id` |
+| shape-fit columns | Every `shapefits.csv` column except `provid`, `solution_id` and `p_rot_h` |
 | `sbdb_H`, `sbdb_G`, `sbdb_diameter`, `sbdb_extent`, `sbdb_GM`, `sbdb_density`, `sbdb_rot_per`, `sbdb_pole`, `sbdb_albedo`, `sbdb_BV`, `sbdb_UB`, `sbdb_IR`, `sbdb_spec_T`, `sbdb_spec_B` | SBDB physical properties of the asteroid |
 | `g2026_period_lsm_hr`, `g2026_period_fourier_hr`, `g2026_axial_elongation` | Greenstreet et al. (2026) period and axial elongation |
 
@@ -1199,7 +1258,7 @@ Also written under `outputs/mvroc/`:
 
 ---
 
-### A.14 Public products (`../products/`)
+### A.15 Public products (`../products/`)
 
 Written by `products.py all`, the last stage. Paths are relative to the
 repository root.

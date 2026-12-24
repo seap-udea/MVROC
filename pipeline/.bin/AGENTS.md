@@ -7,7 +7,7 @@ diverge, prefer the code and then update this file:
 - `pipeline/mvroc_common.py` — shared helpers
 - `pipeline/crossmatches.py`, `orbits.py`, `classification.py`, `states.py`, `mois.py`,
   `periodograms.py`, `foldings.py`, `mics_OI.py`, `solutions.py`, `taxonomies.py`,
-  `mvroc.py` — reference drivers
+  `shapefits.py`, `mvroc.py` — reference drivers
 
 ---
 
@@ -57,7 +57,7 @@ Stage order (see `PATTERN.md` section 3):
 ```text
 inputs → crossmatches → orbits → classification → states → mois
   → periodograms → foldings → mics → solutions → taxonomies
-  → mvroc
+  → shapefits → mvroc
 ```
 
 If a historical procedure mixes several steps, split into thin drivers along

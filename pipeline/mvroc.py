@@ -3,6 +3,7 @@
 
 Stage: mvroc
 Upstream: outputs/solutions/solutions.csv, outputs/taxonomies/taxonomies.csv,
+outputs/shapefits/shapefits.csv,
 outputs/mics/mics.csv, outputs/periodograms/periodograms.csv,
 outputs/orbits/orbits.csv, outputs/classification/classification.csv,
 outputs/crossmatches/crossmatches.csv, outputs/legacy/legacy.csv,
@@ -18,7 +19,8 @@ Usage (always from the pipeline/ directory):
 One row per retained rotation solution. Object fields are repeated on every
 solution of that asteroid: identifiers, observation summary, mean absolute
 magnitude in each band, the orbit used, and the orbital class. The row then
-carries the photometric solution and the taxonomic result. Literature
+carries the photometric solution, the taxonomic result and the shape fits.
+Literature
 properties of the same asteroid are stored as sbdb_* and g2026_*.
 mvroc.csv is rewritten on every run.
 """
@@ -34,6 +36,7 @@ import pandas as pd
 import classification as cl
 import legacy as lg
 import mvroc_common as mv
+import shapefits as sf
 import solutions as so
 import taxonomies as tx
 
@@ -69,6 +72,7 @@ COUNT_CONSTANTS = {
 }
 SOLUTIONS_CSV = mv.SOLUTIONS_CSV
 TAXONOMIES_CSV = "outputs/taxonomies/taxonomies.csv"
+SHAPEFITS_CSV = "outputs/shapefits/shapefits.csv"
 MICS_CSV = mv.MICS_CSV
 PERIODOGRAMS_CSV = "outputs/periodograms/periodograms.csv"
 ORBITS_CSV = mv.ORBITS_CSV
@@ -89,6 +93,10 @@ SOLUTION_COLUMNS = [
     col for col in so.RESULTS_COLUMNS if col not in ("provid", "solution_id")
 ]
 TAXONOMY_COLUMNS = [col for col in tx.RESULTS_COLUMNS if col not in ("provid", "solution_id")]
+SHAPE_COLUMNS = [
+    col for col in sf.RESULTS_COLUMNS
+    if col not in ("provid", "solution_id", "p_rot_h")
+]
 
 RESULTS_COLUMNS = [
     "provid",
@@ -113,11 +121,12 @@ RESULTS_COLUMNS = [
     "votes_dem",
     "n_series_dem",
     "bands_dem",
-] + SOLUTION_COLUMNS + TAXONOMY_COLUMNS + LEGACY_COLUMNS
+] + SOLUTION_COLUMNS + TAXONOMY_COLUMNS + SHAPE_COLUMNS + LEGACY_COLUMNS
 
 UPSTREAM_FILES = [
     SOLUTIONS_CSV,
     TAXONOMIES_CSV,
+    SHAPEFITS_CSV,
     MICS_CSV,
     PERIODOGRAMS_CSV,
     ORBITS_CSV,
@@ -355,14 +364,21 @@ def catalogue_rows(objects, provids=None):
     """
     solutions = pd.read_csv(SOLUTIONS_CSV)
     taxonomies = pd.read_csv(TAXONOMIES_CSV)
+    shapefits = pd.read_csv(SHAPEFITS_CSV)
     solutions["provid"] = solutions["provid"].astype(str)
     taxonomies["provid"] = taxonomies["provid"].astype(str)
+    shapefits["provid"] = shapefits["provid"].astype(str)
     if provids is not None:
         solutions = solutions[solutions["provid"].isin(provids)]
 
     catalogue = solutions.merge(objects, on="provid", how="left")
     catalogue = catalogue.merge(
         taxonomies,
+        on=["provid", "solution_id"],
+        how="left",
+    )
+    catalogue = catalogue.merge(
+        shapefits.drop(columns=["p_rot_h"]),
         on=["provid", "solution_id"],
         how="left",
     )
@@ -717,7 +733,7 @@ def mvroc_mvroc():
 
     Must be launched from the pipeline/ directory.
     Stage: mvroc
-    Upstream: solutions, taxonomies, mics, periodograms, orbits,
+    Upstream: solutions, taxonomies, shapefits, mics, periodograms, orbits,
     classification, crossmatches, legacy and MOI photometry
     Downstream: products
 
@@ -740,6 +756,8 @@ def mvroc_mvroc():
         One row per retained photometric solution.
     outputs/taxonomies/taxonomies.csv
         Taxonomic result of each solution.
+    outputs/shapefits/shapefits.csv
+        Contact-binary and ellipsoid fit of each solution.
     outputs/mics/mics.csv, outputs/periodograms/periodograms.csv
         MIC selection and democratic period search.
     outputs/orbits/orbits.csv, outputs/classification/classification.csv

@@ -3,7 +3,7 @@
 
 Stage: foldings
 Upstream: periodograms (outputs/periodograms/periodograms.csv)
-Downstream: shapefit
+Downstream: mics
 
 Usage (always from the pipeline/ directory):
 
@@ -1125,7 +1125,7 @@ def mvroc_foldings():
 
     Stage: foldings
     Upstream: periodograms
-    Downstream: shapefit
+    Downstream: mics
 
     Command-line
     ------------

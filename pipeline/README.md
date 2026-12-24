@@ -128,7 +128,7 @@ inputs
   → crossmatches → orbits → classification → states → mois
   → legacy
   → periodograms → foldings → mics → solutions → taxonomies
-  → mvroc → products
+  → shapefits → mvroc → products
 ```
 
 | Order | Stage | Driver today | Number objects | CPU time | Notes |
@@ -144,8 +144,9 @@ inputs
 | 9 | `mics` | `mics_OI.py` | 816 | < 0.1 min (< 10 ms/object) | human select-1..5 in `foldings_figures/.gallapp_multi` → `mics.csv`. j or g alone stay out; j or g plus a selected panel still enter |
 | 10 | `solutions` | `solutions.py` | 739 | 4.5 min (365 ms/object) | needs `mics.csv` |
 | 11 | `taxonomies` | `taxonomies.py` | 739 | 1.6 min (130 ms/object) | needs `solutions.csv` (colors g-r, r-i, i-z) |
-| 12 | `mvroc` | `mvroc.py` | 739 | 0.8 min (65 ms/object) | joins each solution into `outputs/mvroc/mvroc.csv` and, with `all`, writes `pipeline-counts.tex` |
-| 13 | `products` | `products.py` | 739 | 0.1 min | last stage; writes `../products/gallery/orbital_distribution.png`, copies the folding and solution figures, releases `../products/releases/mvroc_YYYYMMDD.csv` and writes `../products/RELEASE.md` |
+| 12 | `shapefits` | `shapefits.py` | 739 | | after `taxonomies`; contact-binary and ellipsoid fits of each retained solution; needs `solutions.csv` and photometry |
+| 13 | `mvroc` | `mvroc.py` | 739 | 0.8 min (65 ms/object) | joins each solution into `outputs/mvroc/mvroc.csv` and, with `all`, writes `pipeline-counts.tex` |
+| 14 | `products` | `products.py` | 739 | 0.1 min | last stage; writes `../products/gallery/orbital_distribution.png`, copies the folding and solution figures, releases `../products/releases/mvroc_YYYYMMDD.csv` and writes `../products/RELEASE.md` |
 
 Number of objects and CPU time are for the data available in November 2026.
 The times come from the stage logs in `outputs/`. Classification was timed
@@ -241,12 +242,14 @@ python foldings.py all quiet
 python mics_OI.py all
 python solutions.py all
 python taxonomies.py all
+python shapefits.py all quiet nproc=4
 python mvroc.py all
 python products.py all
 ```
 
 `nproc=4` runs four asteroids at a time. Each worker loads its own copy of
-the MOI photometry. The parent process writes `periodograms.csv`.
+the MOI photometry. The parent process writes `periodograms.csv` or
+`shapefits.csv`.
 
 Each run **appends** to `outputs/<stage>/<stage>.csv` and writes a log plus
 optional WebP figures. Re-running the same provid **skips** if that provid is
@@ -263,12 +266,23 @@ outputs/solutions/solutions.csv
 outputs/solutions/solutions_figures/1981_US22_S1_solution.webp
 outputs/taxonomies/taxonomies.csv
 outputs/taxonomies/taxonomies_figures/1972_TC2_taxonomy.webp
+outputs/shapefits/shapefits.csv
+outputs/shapefits/shapefits_figures/1981_US22_S1_shapefits.webp
 ```
 
 `solutions.py` reads retained periods from `outputs/mics/mics.csv` (not from
 foldings directly).
 
 `taxonomies.py` reads the colors of `outputs/solutions/solutions.csv`.
+
+`shapefits.py` runs after `taxonomies.py`. It fits each retained solution to a
+contact-binary model and to an equator-on ellipsoid, and writes
+`outputs/shapefits/shapefits.csv` plus one figure per solution.
+Points farther than twice the light-curve amplitude from the two-peak curve
+are left out of the fit and of the reduced chi-square.
+`python shapefits.py all nproc=4` fits four asteroids at a time.
+`python shapefits.py "1997 NN1" force` repeats that asteroid even if it is
+already in `shapefits.csv`, and replaces its rows and figures.
 Until `solutions.py` has run over the whole catalogue, complete that file with
 simulated rows: `python ../code/pipeline-dev/simulate_solutions.py`.
 
@@ -276,8 +290,9 @@ simulated rows: `python ../code/pipeline-dev/simulate_solutions.py`.
 solution. The row repeats the object identifiers, the observation summary
 (`n_obs`, first and last epoch, band counts and mean `H`), the orbit, the
 orbital class, the MIC and periodogram context, every column of
-`solutions.csv`, every column of `taxonomies.csv`, and the literature
-columns `sbdb_*` and `g2026_*` from `outputs/legacy/legacy.csv`. `mvroc.csv` is rewritten
+`solutions.csv`, every column of `taxonomies.csv`, every shape-fit column of
+`shapefits.csv`, and the literature columns `sbdb_*` and `g2026_*` from
+`outputs/legacy/legacy.csv`. `mvroc.csv` is rewritten
 on every run. With `all`, the same run writes `outputs/mvroc/pipeline-counts.tex`.
 The shared pipeline helpers live in `mvroc_common.py`.
 

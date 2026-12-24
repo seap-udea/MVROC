@@ -87,7 +87,7 @@ class LogOutput:
         for stream in self.streams:
             stream.flush()
 
-def save_figure(fig, path):
+def save_figure(fig, path, watermark_axes=None):
     """Write a WebP with an MVROC watermark on every main axes.
 
     Parameters
@@ -96,6 +96,8 @@ def save_figure(fig, path):
         Figure to save (closed after writing).
     path : str
         Output path (.webp).
+    watermark_axes : sequence of matplotlib.axes.Axes or None
+        Axes that receive the watermark. None marks every main axes.
 
     Returns
     -------
@@ -114,8 +116,11 @@ def save_figure(fig, path):
     inset_ids = {
         id(child) for ax in fig.axes for child in getattr(ax, "child_axes", ())
     }
+    marked = None if watermark_axes is None else {id(ax) for ax in watermark_axes}
     for ax in fig.axes:
         if id(ax) in inset_ids or ax.get_label() == "<colorbar>":
+            continue
+        if marked is not None and id(ax) not in marked:
             continue
         ax.text(
             1,

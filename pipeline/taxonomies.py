@@ -3,7 +3,7 @@
 
 Stage: taxonomies
 Upstream: solutions (outputs/solutions/solutions.csv)
-Downstream: mvroc
+Downstream: shapefits
 
 Usage (always from the pipeline/ directory):
 
@@ -958,7 +958,7 @@ def mvroc_taxonomies():
 
     Stage: taxonomies
     Upstream: solutions
-    Downstream: mvroc
+    Downstream: shapefits
 
     Command-line
     ------------
