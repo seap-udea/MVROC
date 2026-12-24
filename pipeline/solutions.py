@@ -11,8 +11,9 @@ Usage (always from the pipeline/ directory):
     python solutions.py 1981_US22
     python solutions.py all
 
-Reads retained periods from outputs/mics/mics.csv and photometry via
-mv.load_moi_photometry(). Writes outputs/solutions/: solutions.csv,
+Reads retained periods from outputs/mics/mics.csv, the semi-major axis from
+outputs/orbits/orbits.csv and photometry via mv.load_moi_photometry().
+Writes outputs/solutions/: solutions.csv,
 solutions_figures/<provid>_S<solution_id>_solution.webp and solutions.log.
 One CSV row and one folding figure per MVROC solution.
 """
@@ -46,6 +47,7 @@ REF_FILT = fd.REF_FILT
 BAND_ALIAS = fd.BAND_ALIAS
 BAND_COLORS = fd.BAND_COLORS
 COLOR_COLUMNS = fd.COLOR_COLUMNS
+DAYS_PER_YEAR = 365.25
 
 N_OBS_COLUMNS = [f"n_obs_{filt}" for filt in ("u", "g", "r", "i", "z", "y")]
 
@@ -54,7 +56,7 @@ RESULTS_COLUMNS = [
     "solution_id",
     "p_rot_h",
     "baseline_d",
-    "baseline_prot",
+    "baseline_porb",
     "chi2_nu",
     "n_peaks",
     "power",
@@ -133,36 +135,61 @@ def campaign_alias_for_period(p_rot_h, ts, tol=0.1):
             return True, str(label)
     return False, ""
 
-def folding_baseline(ts, p_rot_h):
-    """Baseline of one fold, in days and in rotation periods.
+def orbital_period_d(a_au):
+    """Orbital period of a bound orbit, in days.
+
+    Parameters
+    ----------
+    a_au : float
+        Semi-major axis in AU.
+
+    Returns
+    -------
+    float
+        Keplerian period, a**(3/2) years, with one year equal to 365.25 d.
+        NaN if the semi-major axis is missing or not positive.
+
+    Examples
+    --------
+    >>> round(orbital_period_d(1.0), 2)
+    365.25
+    """
+    axis = float(a_au)
+    if not np.isfinite(axis) or axis <= 0:
+        return float("nan")
+    return DAYS_PER_YEAR * axis ** 1.5
+
+
+def folding_baseline(ts, p_orb_d):
+    """Baseline of one fold, in days and in orbital periods.
 
     Parameters
     ----------
     ts : array-like
         Times, in days, of the observations that enter the fold.
-    p_rot_h : float
-        Rotation period in hours.
+    p_orb_d : float
+        Orbital period in days.
 
     Returns
     -------
     baseline_d : float
         Last minus first observation time, in days. NaN if fewer than two
         finite times.
-    baseline_prot : float
-        baseline_d divided by the rotation period. NaN if the period is
+    baseline_porb : float
+        baseline_d divided by the orbital period. NaN if the period is
         not positive.
 
     Examples
     --------
-    >>> folding_baseline([0.0, 2.0], 24.0)
-    (2.0, 2.0)
+    >>> folding_baseline([0.0, 2.0], 4.0)
+    (2.0, 0.5)
     """
     times = np.asarray(ts, dtype=float)
     times = times[np.isfinite(times)]
     if times.size < 2:
         return float("nan"), float("nan")
     baseline_d = float(np.ptp(times))
-    period_d = float(p_rot_h) / 24.0
+    period_d = float(p_orb_d)
     if not np.isfinite(period_d) or period_d <= 0:
         return baseline_d, float("nan")
     return baseline_d, baseline_d / period_d
@@ -431,7 +458,7 @@ def mvroc_solution_plot(provid, frame, item, filter_counts):
         "\n"
         rf"$P_{{\mathrm{{rot}}}}$ = {item['p_rot_h']:.4f} h, "
         rf"baseline = {item['baseline_d']:.3f} d "
-        rf"({item['baseline_prot']:.2f} $P_{{\mathrm{{rot}}}}$), "
+        rf"({item['baseline_porb']:.4f} $P_{{\mathrm{{orb}}}}$), "
         rf"$\chi^{{2}}_{{\nu}}$ = {item['chi2_nu']:.2f}, "
         rf"$A$ = {item['amp']:.3f}, $A/s$ = {item['amp_ratio']:.2f}"
         f"{alias_txt}"
@@ -454,7 +481,7 @@ def mvroc_solution_plot(provid, frame, item, filter_counts):
 # ---------------------------------------------------------------------------
 # Science: one asteroid
 # ---------------------------------------------------------------------------
-def mvroc_solution_asteroid(df, provid, solutions, periods_h, qplot=True):
+def mvroc_solution_asteroid(df, provid, solutions, periods_h, p_orb_d, qplot=True):
     """Fold every mics-retained period for one asteroid.
 
     Parameters
@@ -467,6 +494,8 @@ def mvroc_solution_asteroid(df, provid, solutions, periods_h, qplot=True):
         Slash-separated solution ids from mics.csv.
     periods_h : str
         Slash-separated periods in hours from mics.csv.
+    p_orb_d : float
+        Orbital period in days, from the semi-major axis.
     qplot : bool, optional
         If True (default), write one folding figure per solution.
 
@@ -478,7 +507,7 @@ def mvroc_solution_asteroid(df, provid, solutions, periods_h, qplot=True):
     Examples
     --------
     >>> df = mv.load_moi_photometry()
-    >>> rows = mvroc_solution_asteroid(df, "1981 US22", "1/2", "2.94/2.77")
+    >>> rows = mvroc_solution_asteroid(df, "1981 US22", "1/2", "2.94/2.77", 1274.0)
     """
     print("=" * 20 + "\n" + provid + "\n" + "=" * 20)
     df_obj = mv.prepare_asteroid(df, provid)
@@ -504,8 +533,11 @@ def mvroc_solution_asteroid(df, provid, solutions, periods_h, qplot=True):
     present = frame["present"]
     ref = frame["ref"]
     filter_counts = {filt: int((frame["filts"] == filt).sum()) for filt in present}
-    baseline_d, _ = folding_baseline(frame["ts"], 24.0)
-    print(f"  baseline = {baseline_d:.3f} d")
+    baseline_d, baseline_porb = folding_baseline(frame["ts"], p_orb_d)
+    print(
+        f"  baseline = {baseline_d:.3f} d "
+        f"({baseline_porb:.4f} P_orb)"
+    )
 
     # --> Score each retained period with the joint two-peak model.
     panels = []
@@ -517,8 +549,8 @@ def mvroc_solution_asteroid(df, provid, solutions, periods_h, qplot=True):
             labels.append(alias_label)
         item = score_twopeak_frequency(frame, freq, labels)
         item["p_rot_h"] = float(p_rot_h)
-        item["baseline_d"], item["baseline_prot"] = folding_baseline(
-            frame["ts"], item["p_rot_h"]
+        item["baseline_d"], item["baseline_porb"] = folding_baseline(
+            frame["ts"], p_orb_d
         )
         item["span_alias"] = int(is_alias)
         item["alias_label"] = alias_label if is_alias else ""
@@ -529,7 +561,7 @@ def mvroc_solution_asteroid(df, provid, solutions, periods_h, qplot=True):
         print(
             f"  solution {sol_id}: P_rot = {p_rot_h:.6f} h, "
             f"baseline = {item['baseline_d']:.3f} d = "
-            f"{item['baseline_prot']:.2f} P_rot, "
+            f"{item['baseline_porb']:.4f} P_orb, "
             f"chi2_nu = {item['chi2_nu']:.2f}, A = {item['amp']:.3f}, "
             f"A/s = {item['amp_ratio']:.2f}{alias_mark}"
         )
@@ -547,7 +579,7 @@ def mvroc_solution_asteroid(df, provid, solutions, periods_h, qplot=True):
             "solution_id": item["solution_id"],
             "p_rot_h": float(item["p_rot_h"]),
             "baseline_d": float(item["baseline_d"]),
-            "baseline_prot": float(item["baseline_prot"]),
+            "baseline_porb": float(item["baseline_porb"]),
             "chi2_nu": float(item["chi2_nu"]),
             "n_peaks": int(item["n_peaks"]),
             "power": float(item["power"]),
@@ -600,6 +632,8 @@ def mvroc_solutions():
     ------
     outputs/mics/mics.csv
         Retained solution ids and periods (solutions, periods_h).
+    outputs/orbits/orbits.csv
+        Semi-major axis used for the orbital period of the baseline.
     outputs/mois/mois.parquet, outputs/states/states.parquet,
     outputs/crossmatches/crossmatches.csv
         MOI photometry with H (via mv.load_moi_photometry).
@@ -643,6 +677,11 @@ def mvroc_solutions():
             f"Missing upstream mics CSV: {UPSTREAM_CSV}\n"
             "Run the mics stage first (outputs/mics/mics.csv)."
         )
+    if not os.path.isfile(mv.ORBITS_CSV):
+        raise SystemExit(
+            f"Missing upstream orbits CSV: {mv.ORBITS_CSV}\n"
+            "Run the orbits stage first (outputs/orbits/orbits.csv)."
+        )
     # --> Initialize the results CSV if it doesn't exist.
     if not os.path.isfile(RESULTS_CSV):
         pd.DataFrame(columns=RESULTS_COLUMNS).to_csv(RESULTS_CSV, index=False)
@@ -670,6 +709,14 @@ def mvroc_solutions():
             raise SystemExit(f"Provid not found in {UPSTREAM_CSV}: {target}")
 
     print(f"{len(upstream)} asteroids to fold")
+    # --> Orbital period of each Rubin designation, from the semi-major axis.
+    orbits = pd.read_csv(mv.ORBITS_CSV, usecols=["provid_vro", "a"])
+    orbits["provid_vro"] = orbits["provid_vro"].astype(str).str.strip()
+    orbits = orbits.drop_duplicates("provid_vro", keep="last")
+    orbital_period = {
+        str(provid): orbital_period_d(axis)
+        for provid, axis in zip(orbits["provid_vro"], orbits["a"])
+    }
     # --> Load the MOI photometry once for the whole run.
     df = mv.load_moi_photometry()
     t0 = time.perf_counter()
@@ -689,6 +736,7 @@ def mvroc_solutions():
             provid,
             row_up["solutions"],
             row_up["periods_h"],
+            orbital_period.get(provid, float("nan")),
         )
         if rows is not None:
             succeeded.append(provid)

@@ -85,13 +85,13 @@ Osculating elements of the orbit used for the geometry. `Q` is the aphelion.
 
 ### Rotation solution
 
-`p_rot_h` is the period of this solution. The fold uses the filters in `filters`. The u band is left out of the joint fold. `baseline_d` is the time from the first to the last observation that enters the fold, after the magnitude-outlier cut. `baseline_prot` is that span divided by the rotation period.
+`p_rot_h` is the period of this solution. The fold uses the filters in `filters`. The u band is left out of the joint fold. `baseline_d` is the time from the first to the last observation that enters the fold, after the magnitude-outlier cut. `baseline_porb` is that span divided by the orbital period, with the orbital period taken as `a**(3/2)` years of 365.25 d.
 
 | Column | Unit | Meaning |
 |---|---|---|
 | `p_rot_h` | h | Rotation period of this solution. |
 | `baseline_d` | d | Time span of the observations that produce the fold. |
-| `baseline_prot` | | Baseline in units of the rotation period. |
+| `baseline_porb` | | Baseline in units of the orbital period. |
 | `chi2_nu` | | Reduced chi-squared of the two-peak harmonic fit. |
 | `n_peaks` | | Number of peaks in the folded model. |
 | `power` | | Periodogram power at the photometric frequency. |
@@ -145,6 +145,31 @@ The taxonomy uses `g-r`, `r-i` and `i-z`. Reflectances are normalised to g with 
 | `p_class_lsst` | | Probability of the assigned outcome. |
 | `candidates_lsst` | | Classes with probability at least 0.05. |
 | `P_A`, `P_B`, `P_C`, `P_D`, `P_L`, `P_Q`, `P_S`, `P_V`, `P_X` | | Probability of each taxonomic class. |
+
+### Shape fits
+
+Each solution is fitted twice on the color-corrected fold. The contact-binary model is two touching spheres. The ellipsoid model is an equator-on triaxial body. Both fits may shift the rotation period by up to 2 percent from `p_rot_h`. Points farther than twice the light-curve amplitude from the two-peak curve are left out of the fit. `chi_r` is the reduced chi-squared of the points that remain. `absr_deltam` is the mean absolute residual of those points divided by the peak-to-peak amplitude of that model.
+
+| Column | Unit | Meaning |
+|---|---|---|
+| `chi_r_sph` | | Reduced chi-squared of the touching-spheres fit. |
+| `absr_deltam_sph` | | Mean absolute residual divided by `amp_sph`. |
+| `q_sph` | | Radius ratio of the smaller sphere to the larger sphere, at most 1. |
+| `q_sph_err` | | Uncertainty of `q_sph`. |
+| `phi_sph_deg` | deg | Aspect angle of the contact binary. |
+| `phi_sph_err_deg` | deg | Uncertainty of `phi_sph_deg`. NaN when the angle is at the fit limit. |
+| `amp_sph` | mag | Peak-to-peak amplitude of the contact-binary model. |
+| `m_mid_sph` | mag | Midpoint magnitude of the contact-binary model. |
+| `m_sep` | mag | Magnitude when the two spheres are fully separated. |
+| `p_rot_sph_h` | h | Rotation period fitted by the contact-binary model. |
+| `chi_r_ell` | | Reduced chi-squared of the ellipsoid fit. |
+| `absr_deltam_ell` | | Mean absolute residual divided by `amp_ell`. |
+| `b_over_a` | | Ellipsoid axis ratio `b/a`, with the long axis `a = 1`. |
+| `b_over_a_err` | | Uncertainty of `b_over_a`. |
+| `amp_ell` | mag | Peak-to-peak amplitude of the ellipsoid model. |
+| `m_mid_ell` | mag | Midpoint magnitude of the ellipsoid model. |
+| `m_ab` | mag | Magnitude of the ellipsoid when the `a-b` face points to the observer. |
+| `p_rot_ell_h` | h | Rotation period fitted by the ellipsoid model. |
 
 ### Literature
 
