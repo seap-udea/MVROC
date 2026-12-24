@@ -20,10 +20,11 @@ STAGE_DIRS = \
 	outputs/taxonomies \
 	outputs/taxonomies/taxonomies_figures \
 	outputs/mvroc \
-	outputs/mvroc/mvroc_figures
+	outputs/mvroc/mvroc_figures \
+	outputs/products
 
 # Stage names accepted by cleanstep (outputs/<STEP>).
-STAGES = crossmatches orbits classification states mois periodograms foldings mics solutions taxonomies mvroc
+STAGES = crossmatches orbits classification states mois periodograms foldings mics solutions taxonomies mvroc products
 
 help:
 	@echo "MVROC pipeline"
@@ -48,15 +49,24 @@ get_gdrive_data:
 GALLAPP_CLASSES = outputs/foldings/.gallapp_classes
 GALLAPP_CLASSES_BACKUP = ../pipeline.backup/outputs/periodograms/figures/.gallapp_classes
 
+# Permanent gallapp class list for solution light-curve classification.
+SOLUTIONS_FIG_DIR = outputs/solutions/solutions_figures
+SOLUTIONS_GALLAPP_CLASSES = $(SOLUTIONS_FIG_DIR)/.gallapp_classes
+SOLUTIONS_GALLAPP_SOURCE = .bin/gallapp_classes_solutions
+
 # Restore the tree to the start of processing: drivers + inputs, no stage products.
 # Does not touch inputs/ (obs, MPCORB, kernels) or the local gdrive-repo link.
-# Keeps outputs/foldings/.gallapp_classes.
+# Keeps outputs/foldings/.gallapp_classes and the solution class list.
 cleanall:
 	@if [ -f $(GALLAPP_CLASSES) ]; then cp $(GALLAPP_CLASSES) .gallapp_classes.keep; fi
+	@if [ -f $(SOLUTIONS_GALLAPP_CLASSES) ]; then cp $(SOLUTIONS_GALLAPP_CLASSES) .gallapp_classes_solutions.keep; fi
 	rm -rf outputs
 	mkdir -p $(STAGE_DIRS)
 	@if [ -f .gallapp_classes.keep ]; then mv .gallapp_classes.keep $(GALLAPP_CLASSES); \
 	elif [ -f $(GALLAPP_CLASSES_BACKUP) ]; then cp $(GALLAPP_CLASSES_BACKUP) $(GALLAPP_CLASSES); fi
+	@mkdir -p $(SOLUTIONS_FIG_DIR)
+	@if [ -f .gallapp_classes_solutions.keep ]; then mv .gallapp_classes_solutions.keep $(SOLUTIONS_GALLAPP_CLASSES); \
+	elif [ -f $(SOLUTIONS_GALLAPP_SOURCE) ]; then cp $(SOLUTIONS_GALLAPP_SOURCE) $(SOLUTIONS_GALLAPP_CLASSES); fi
 	rm -f .DS_Store
 	find . -type d -name '__pycache__' -prune -exec rm -rf {} +
 	@echo "pipeline cleaned: outputs/ emptied; inputs/ and drivers kept"
@@ -64,14 +74,21 @@ cleanall:
 # Remove every product of one stage and leave outputs/<STEP>/ empty.
 # Example: make cleanstep STEP=periodograms
 # foldings keeps outputs/foldings/.gallapp_classes.
+# solutions keeps outputs/solutions/solutions_figures/.gallapp_classes.
 cleanstep:
 	@test -n "$(STEP)" || { echo "Usage: make cleanstep STEP=<stage>"; echo "Stages: $(STAGES)"; exit 2; }
 	@case " $(STAGES) " in *" $(STEP) "*) ;; *) echo "Unknown STEP=$(STEP)"; echo "Stages: $(STAGES)"; exit 2 ;; esac
 	@if [ "$(STEP)" = foldings ] && [ -f $(GALLAPP_CLASSES) ]; then cp $(GALLAPP_CLASSES) .gallapp_classes.keep; fi
+	@if [ "$(STEP)" = solutions ] && [ -f $(SOLUTIONS_GALLAPP_CLASSES) ]; then cp $(SOLUTIONS_GALLAPP_CLASSES) .gallapp_classes_solutions.keep; fi
 	rm -rf outputs/$(STEP)
 	mkdir -p outputs/$(STEP)
 	@if [ "$(STEP)" = foldings ]; then \
 		if [ -f .gallapp_classes.keep ]; then mv .gallapp_classes.keep $(GALLAPP_CLASSES); \
 		elif [ -f $(GALLAPP_CLASSES_BACKUP) ]; then cp $(GALLAPP_CLASSES_BACKUP) $(GALLAPP_CLASSES); fi; \
+	fi
+	@if [ "$(STEP)" = solutions ]; then \
+		mkdir -p $(SOLUTIONS_FIG_DIR); \
+		if [ -f .gallapp_classes_solutions.keep ]; then mv .gallapp_classes_solutions.keep $(SOLUTIONS_GALLAPP_CLASSES); \
+		elif [ -f $(SOLUTIONS_GALLAPP_SOURCE) ]; then cp $(SOLUTIONS_GALLAPP_SOURCE) $(SOLUTIONS_GALLAPP_CLASSES); fi; \
 	fi
 	@echo "cleaned outputs/$(STEP)"

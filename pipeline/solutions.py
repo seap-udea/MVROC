@@ -37,6 +37,8 @@ FIG_DIR = f"{OUT_DIR}/solutions_figures"
 RESULTS_CSV = f"{OUT_DIR}/solutions.csv"
 LOG_FILE = f"{OUT_DIR}/solutions.log"
 UPSTREAM_CSV = mv.MICS_CSV
+GALLAPP_CLASSES = f"{FIG_DIR}/.gallapp_classes"
+GALLAPP_CLASSES_SOURCE = ".bin/gallapp_classes_solutions"
 
 HARMONIC_ORDER = fd.HARMONIC_ORDER
 FILT_ORDER = fd.FILT_ORDER
@@ -51,6 +53,8 @@ RESULTS_COLUMNS = [
     "provid",
     "solution_id",
     "p_rot_h",
+    "baseline_d",
+    "baseline_prot",
     "chi2_nu",
     "n_peaks",
     "power",
@@ -128,6 +132,40 @@ def campaign_alias_for_period(p_rot_h, ts, tol=0.1):
         if abs(freq - float(alias_freq)) <= tol:
             return True, str(label)
     return False, ""
+
+def folding_baseline(ts, p_rot_h):
+    """Baseline of one fold, in days and in rotation periods.
+
+    Parameters
+    ----------
+    ts : array-like
+        Times, in days, of the observations that enter the fold.
+    p_rot_h : float
+        Rotation period in hours.
+
+    Returns
+    -------
+    baseline_d : float
+        Last minus first observation time, in days. NaN if fewer than two
+        finite times.
+    baseline_prot : float
+        baseline_d divided by the rotation period. NaN if the period is
+        not positive.
+
+    Examples
+    --------
+    >>> folding_baseline([0.0, 2.0], 24.0)
+    (2.0, 2.0)
+    """
+    times = np.asarray(ts, dtype=float)
+    times = times[np.isfinite(times)]
+    if times.size < 2:
+        return float("nan"), float("nan")
+    baseline_d = float(np.ptp(times))
+    period_d = float(p_rot_h) / 24.0
+    if not np.isfinite(period_d) or period_d <= 0:
+        return baseline_d, float("nan")
+    return baseline_d, baseline_d / period_d
 
 def prepare_twopeak_frame(df_obj):
     """Build the multiband arrays for a two-peak harmonic fold.
@@ -392,6 +430,8 @@ def mvroc_solution_plot(provid, frame, item, filter_counts):
         rf"{provid}: MVROC sol. {item['solution_id']}: {filters_text}"
         "\n"
         rf"$P_{{\mathrm{{rot}}}}$ = {item['p_rot_h']:.4f} h, "
+        rf"baseline = {item['baseline_d']:.3f} d "
+        rf"({item['baseline_prot']:.2f} $P_{{\mathrm{{rot}}}}$), "
         rf"$\chi^{{2}}_{{\nu}}$ = {item['chi2_nu']:.2f}, "
         rf"$A$ = {item['amp']:.3f}, $A/s$ = {item['amp_ratio']:.2f}"
         f"{alias_txt}"
@@ -464,6 +504,8 @@ def mvroc_solution_asteroid(df, provid, solutions, periods_h, qplot=True):
     present = frame["present"]
     ref = frame["ref"]
     filter_counts = {filt: int((frame["filts"] == filt).sum()) for filt in present}
+    baseline_d, _ = folding_baseline(frame["ts"], 24.0)
+    print(f"  baseline = {baseline_d:.3f} d")
 
     # --> Score each retained period with the joint two-peak model.
     panels = []
@@ -475,6 +517,9 @@ def mvroc_solution_asteroid(df, provid, solutions, periods_h, qplot=True):
             labels.append(alias_label)
         item = score_twopeak_frequency(frame, freq, labels)
         item["p_rot_h"] = float(p_rot_h)
+        item["baseline_d"], item["baseline_prot"] = folding_baseline(
+            frame["ts"], item["p_rot_h"]
+        )
         item["span_alias"] = int(is_alias)
         item["alias_label"] = alias_label if is_alias else ""
         item["solution_id"] = str(sol_id)
@@ -483,6 +528,8 @@ def mvroc_solution_asteroid(df, provid, solutions, periods_h, qplot=True):
         alias_mark = f", campaign alias ({alias_label})" if is_alias else ""
         print(
             f"  solution {sol_id}: P_rot = {p_rot_h:.6f} h, "
+            f"baseline = {item['baseline_d']:.3f} d = "
+            f"{item['baseline_prot']:.2f} P_rot, "
             f"chi2_nu = {item['chi2_nu']:.2f}, A = {item['amp']:.3f}, "
             f"A/s = {item['amp_ratio']:.2f}{alias_mark}"
         )
@@ -499,6 +546,8 @@ def mvroc_solution_asteroid(df, provid, solutions, periods_h, qplot=True):
             "provid": provid,
             "solution_id": item["solution_id"],
             "p_rot_h": float(item["p_rot_h"]),
+            "baseline_d": float(item["baseline_d"]),
+            "baseline_prot": float(item["baseline_prot"]),
             "chi2_nu": float(item["chi2_nu"]),
             "n_peaks": int(item["n_peaks"]),
             "power": float(item["power"]),
@@ -578,8 +627,13 @@ def mvroc_solutions():
     if target.lower() != "all":
         target = target.replace("_", " ")
 
-    # --> Create the output directory and set up logging.
+    # --> Create the output directory and keep the gallapp class list.
     os.makedirs(FIG_DIR, exist_ok=True)
+    if not os.path.isfile(GALLAPP_CLASSES) and os.path.isfile(GALLAPP_CLASSES_SOURCE):
+        with open(GALLAPP_CLASSES_SOURCE, encoding="utf-8") as source:
+            classes = source.read()
+        with open(GALLAPP_CLASSES, "w", encoding="utf-8") as target_file:
+            target_file.write(classes)
     log = open(LOG_FILE, "a", encoding="utf-8")
     # --> Mirror all print() output to the log file and to the terminal.
     sys.stdout = mv.LogOutput(sys.__stdout__, log)
@@ -593,6 +647,8 @@ def mvroc_solutions():
     if not os.path.isfile(RESULTS_CSV):
         pd.DataFrame(columns=RESULTS_COLUMNS).to_csv(RESULTS_CSV, index=False)
         print(f"Created {RESULTS_CSV}")
+    # --> Never append to a CSV written with other columns (e.g. an old file).
+    mv.check_results_header(RESULTS_CSV, RESULTS_COLUMNS)
     print(f"Output: {OUT_DIR}")
     print(f"Log: {LOG_FILE}")
     print(f"Upstream: {UPSTREAM_CSV}")

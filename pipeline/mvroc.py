@@ -6,7 +6,7 @@ Upstream: outputs/solutions/solutions.csv, outputs/taxonomies/taxonomies.csv,
 outputs/mics/mics.csv, outputs/periodograms/periodograms.csv,
 outputs/orbits/orbits.csv, outputs/classification/classification.csv,
 outputs/crossmatches/crossmatches.csv, photometry (mois, states, crossmatches)
-Downstream: none; last stage
+Downstream: products
 
 Usage (always from the pipeline/ directory):
 
@@ -26,7 +26,6 @@ import os
 import sys
 import time
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
@@ -39,10 +38,8 @@ import taxonomies as tx
 # Catalogue constants
 # ---------------------------------------------------------------------------
 OUT_DIR = "outputs/mvroc"
-FIG_DIR = f"{OUT_DIR}/mvroc_figures"
 RESULTS_CSV = f"{OUT_DIR}/mvroc.csv"
 COUNTS_TEX = f"{OUT_DIR}/pipeline-counts.tex"
-FIGURE_FILE = f"{FIG_DIR}/orbital_distribution.webp"
 LOG_FILE = f"{OUT_DIR}/mvroc.log"
 GALLAPP_MULTI = "outputs/foldings/foldings_figures/.gallapp_multi"
 SELECT_PANELS = {"1", "2", "3", "4", "5"}
@@ -378,7 +375,7 @@ def print_catalogue(rows):
         )
 
 # ---------------------------------------------------------------------------
-# Catalogue counts and orbital histogram
+# Catalogue counts
 # ---------------------------------------------------------------------------
 def tex_int(value):
     """Format an integer count for a LaTeX macro.
@@ -507,178 +504,6 @@ def sample_class_counts(classified, provids=None):
         .value_counts()
         .reindex(cl.CLASS_ORDER, fill_value=0)
     )
-
-
-def shared_class_order(panel_counts):
-    """Orbital classes present in at least one histogram panel.
-
-    Parameters
-    ----------
-    panel_counts : list of pandas.Series
-        Class counts of each panel, indexed by CLASS_ORDER.
-
-    Returns
-    -------
-    list of str
-        Classes in CLASS_ORDER that have a positive count in any panel.
-
-    Examples
-    --------
-    >>> shared_class_order([pd.Series({"ATE": 1, "MBA": 3}), pd.Series({"ATE": 0, "MBA": 2})])
-    ['ATE', 'MBA']
-    """
-    present = pd.Series(0, index=cl.CLASS_ORDER, dtype=int)
-    for counts in panel_counts:
-        present = present.add(counts.reindex(cl.CLASS_ORDER, fill_value=0), fill_value=0)
-    return list(present[present > 0].index)
-
-
-def percent_label(value, total):
-    """Percentage of a class count, with two significant digits.
-
-    Parameters
-    ----------
-    value : int
-        Objects in the class.
-    total : int
-        Objects in the panel.
-
-    Returns
-    -------
-    str
-        Percentage followed by %. A zero count or an empty panel is 0%.
-
-    Examples
-    --------
-    >>> percent_label(278156, 297959)
-    '93%'
-    >>> percent_label(39, 297959)
-    '0.013%'
-    >>> percent_label(0, 739)
-    '0%'
-    """
-    if total <= 0 or value <= 0:
-        return "0%"
-    return f"{100.0 * float(value) / float(total):.2g}%"
-
-
-def draw_class_panel(ax, counts, title, show_xlabel):
-    """Draw one orbital-class histogram panel.
-
-    Parameters
-    ----------
-    ax : matplotlib.axes.Axes
-        Panel that receives the bars.
-    counts : pandas.Series
-        Class counts on the shared class axis. A zero count is drawn
-        as an empty bar and labelled with 0 and 0%.
-    title : str
-        Panel title.
-    show_xlabel : bool
-        Write the class labels and the axis title. False on the upper
-        panels of the shared x-axis.
-
-    Returns
-    -------
-    None
-        Draws the bars, labels and log axis on ax.
-
-    Examples
-    --------
-    >>> fig, ax = plt.subplots()
-    >>> draw_class_panel(ax, pd.Series({"MBA": 3, "ATE": 0}), "All", True)
-    >>> plt.close(fig)
-    """
-    x_positions = np.arange(len(counts))
-    values = counts.to_numpy()
-    total = int(values.sum())
-    # --> A log axis cannot show a bar of height zero. Keep the class on
-    #     the shared axis and mark the empty count with a null bar.
-    bars = ax.bar(
-        x_positions,
-        np.where(values > 0, values, np.nan),
-        color="steelblue",
-        edgecolor="black",
-        width=0.7,
-    )
-    tick_labels = [cl.CLASS_DISPLAY.get(code, code) for code in counts.index]
-    ax.set_xticks(x_positions)
-    ax.set_xticklabels(tick_labels, rotation=45, ha="right")
-    ax.set_yscale("log")
-    ax.set_ylabel("Number")
-    ax.set_title(title)
-    ax.grid(axis="y", which="both", linestyle="--", alpha=0.3)
-    ax.set_axisbelow(True)
-    positive = values[values > 0]
-    if len(positive):
-        ax.set_ylim(0.8, positive.max() * 5)
-    if show_xlabel:
-        ax.set_xlabel("Orbital class")
-    else:
-        ax.tick_params(labelbottom=False)
-    baseline = ax.get_ylim()[0]
-    for bar, value in zip(bars, values):
-        label = f"{int(value):,}\n{percent_label(value, total)}"
-        if value > 0:
-            ax.annotate(
-                label,
-                xy=(bar.get_x() + bar.get_width() / 2, value),
-                xytext=(0, 3),
-                textcoords="offset points",
-                ha="center",
-                va="bottom",
-                fontsize=7,
-            )
-        else:
-            ax.annotate(
-                label,
-                xy=(bar.get_x() + bar.get_width() / 2, baseline),
-                xytext=(0, 3),
-                textcoords="offset points",
-                ha="center",
-                va="bottom",
-                fontsize=7,
-                color="0.35",
-            )
-
-
-def mvroc_orbital_plot(classified, moi_provids, mic_provids):
-    """Plot orbital classes for all objects, the MOI and the MIC.
-
-    Parameters
-    ----------
-    classified : pandas.DataFrame
-        Output of classified_objects().
-    moi_provids, mic_provids : set of str
-        Rubin designations in the MOI and in the MIC.
-
-    Returns
-    -------
-    str
-        Path of the written figure.
-
-    Examples
-    --------
-    >>> mvroc_orbital_plot(classified_objects(), {"1981 US22"}, {"1981 US22"})
-    'outputs/mvroc/mvroc_figures/orbital_distribution.webp'
-    """
-    panels = [
-        (sample_class_counts(classified), "All objects"),
-        (sample_class_counts(classified, moi_provids), "MVROC Objects of Interest (MOI)"),
-        (sample_class_counts(classified, mic_provids), "MVROC Objects in Catalog (MIC)"),
-    ]
-    classes = shared_class_order([counts for counts, _title in panels])
-    fig, axes = plt.subplots(3, 1, figsize=(11, 12), sharex=True)
-    for index, (ax, (counts, title)) in enumerate(zip(axes, panels)):
-        draw_class_panel(
-            ax,
-            counts.reindex(classes, fill_value=0),
-            title,
-            show_xlabel=(index == len(panels) - 1),
-        )
-    fig.tight_layout()
-    mv.save_figure(fig, FIGURE_FILE)
-    return FIGURE_FILE
 
 
 def pipeline_counts(photometry):
@@ -846,7 +671,7 @@ def mvroc_mvroc():
     Stage: mvroc
     Upstream: solutions, taxonomies, mics, periodograms, orbits,
     classification, crossmatches and MOI photometry
-    Downstream: none; last stage
+    Downstream: products
 
     Command-line
     ------------
@@ -882,8 +707,6 @@ def mvroc_mvroc():
         One row per solution. Rewritten on every run.
     outputs/mvroc/pipeline-counts.tex
         LaTeX count macros of the reduction, written with all.
-    outputs/mvroc/mvroc_figures/orbital_distribution.webp
-        Orbital-class histograms of all objects, the MOI and the MIC.
     outputs/mvroc/mvroc.log
         Same text printed on screen.
 
@@ -909,7 +732,6 @@ def mvroc_mvroc():
 
     # --> Create this stage's output directory and initialize logging.
     os.makedirs(OUT_DIR, exist_ok=True)
-    os.makedirs(FIG_DIR, exist_ok=True)
     log = open(LOG_FILE, "a", encoding="utf-8")
     sys.stdout = mv.LogOutput(sys.__stdout__, log)
 
@@ -962,19 +784,11 @@ def mvroc_mvroc():
     print(f"orbit_class:")
     print(catalogue.drop_duplicates("provid")["orbit_class"].value_counts().to_string())
 
-    # --> Catalogue-wide counts and the three-panel orbital histogram.
+    # --> Catalogue-wide counts of the reduction.
     counts = pipeline_counts(photometry)
     write_pipeline_counts(counts)
-    classified = classified_objects()
-    moi_provids = set(
-        pd.read_parquet(mv.MOIS_PARQUET, columns=["provid"])["provid"].astype(str)
-    )
-    mic_provids = set(pd.read_csv(MICS_CSV, usecols=["provid"])["provid"].astype(str))
-    figure = mvroc_orbital_plot(classified, moi_provids, mic_provids)
     print(f"Counts: {COUNTS_TEX}")
-    print(f"Figure: {figure}")
     print(f"Done in {(time.perf_counter() - t0) / 60.0:.1f} m -> {OUT_DIR}")
-
 
 if __name__ == "__main__":
     mvroc_mvroc()
