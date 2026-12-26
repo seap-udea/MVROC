@@ -10,6 +10,7 @@ Usage (always from the pipeline/ directory):
     python taxonomies.py "1972 TC2"
     python taxonomies.py 1972_TC2
     python taxonomies.py all
+    python taxonomies.py all force
 
 Reads the colors g-r, r-i, i-z and their errors of each solution from
 outputs/solutions/solutions.csv. For every solution: reflectances R_g, R_r,
@@ -19,7 +20,8 @@ weighted straight-line fit anchored at R_g = 1, (i-z)' = (i-z)_ast -
 Carlo probabilities (method of code/taxonomies_classification.ipynb).
 Writes outputs/taxonomies/: taxonomies.csv,
 taxonomies_figures/*_taxonomy.webp, taxonomies_figures/taxonomies_overview.webp
-and taxonomies.log. One CSV row per solution.
+and taxonomies.log. One CSV row per solution. `force` repeats an asteroid
+already listed in taxonomies.csv and replaces its rows and figure.
 """
 
 import os
@@ -844,7 +846,7 @@ def mvroc_taxonomy_overview_plot(df):
 # ---------------------------------------------------------------------------
 # Science: one asteroid
 # ---------------------------------------------------------------------------
-def mvroc_taxonomy_asteroid(sols, provid, qplot=True):
+def mvroc_taxonomy_asteroid(sols, provid, qplot=True, write_csv=True):
     """Classify every solution of one asteroid and append them to the CSV.
 
     Parameters
@@ -856,6 +858,9 @@ def mvroc_taxonomy_asteroid(sols, provid, qplot=True):
     qplot : bool, optional
         If True (default), write the taxonomy figure when at least one
         solution has g-r, r-i and i-z.
+    write_csv : bool, optional
+        If True (default), append the result rows to taxonomies.csv.
+        force passes False and replaces the previous rows afterwards.
 
     Returns
     -------
@@ -895,9 +900,10 @@ def mvroc_taxonomy_asteroid(sols, provid, qplot=True):
         mvroc_taxonomy_plot(provid, with_data, label)
 
     # --> One CSV row per solution (no data rows included).
-    pd.DataFrame(rows, columns=RESULTS_COLUMNS).to_csv(
-        RESULTS_CSV, mode="a", header=False, index=False
-    )
+    if write_csv:
+        pd.DataFrame(rows, columns=RESULTS_COLUMNS).to_csv(
+            RESULTS_CSV, mode="a", header=False, index=False
+        )
     return rows
 
 # ---------------------------------------------------------------------------
@@ -967,12 +973,16 @@ def mvroc_taxonomies():
     * provid - one asteroid name, e.g. "1972 TC2" or 1972_TC2
     * all - process every asteroid listed in solutions.csv and write the
       catalogue summary and overview figure
+    * force - repeat an asteroid already listed in taxonomies.csv.
+      The previous rows and figure of that asteroid are replaced.
 
     Examples
     --------
     python taxonomies.py "1972 TC2"
     python taxonomies.py 1972_TC2
+    python taxonomies.py "1972 TC2" force
     python taxonomies.py all
+    python taxonomies.py all force
 
     Inputs
     ------
@@ -997,12 +1007,16 @@ def mvroc_taxonomies():
     None
     """
     # --> Check command-line arguments.
-    if len(sys.argv) != 2:
-        print('Usage: python taxonomies.py "<provid>" | python taxonomies.py all')
+    parsed = mv.read_provid_cli([arg.strip() for arg in sys.argv[1:]])
+    if parsed is None:
+        print(
+            'Usage: python taxonomies.py "<provid>" | python taxonomies.py all | '
+            "python taxonomies.py all force"
+        )
         raise SystemExit(2)
+    target, force = parsed
 
     # --> Get the target provid.
-    target = sys.argv[1].strip()
     if target.lower() != "all":
         target = target.replace("_", " ")
 
@@ -1017,15 +1031,13 @@ def mvroc_taxonomies():
             f"Missing upstream solutions CSV: {UPSTREAM_CSV}\n"
             "Run the solutions stage first (python solutions.py all)."
         )
-    # --> Initialize the results CSV if it doesn't exist, else check its header.
-    if os.path.isfile(RESULTS_CSV):
-        mv.check_results_header(RESULTS_CSV, RESULTS_COLUMNS)
-    else:
-        pd.DataFrame(columns=RESULTS_COLUMNS).to_csv(RESULTS_CSV, index=False)
-        print(f"Created {RESULTS_CSV}")
+    # --> Create the results CSV and check its header.
+    mv.prepare_results_csv(RESULTS_CSV, RESULTS_COLUMNS)
     print(f"Output: {OUT_DIR}")
     print(f"Log: {LOG_FILE}")
     print(f"Upstream: {UPSTREAM_CSV}")
+    if force:
+        print("force: asteroids already in taxonomies.csv are recomputed")
 
     # --> Solutions to classify = those listed in solutions.csv.
     upstream = pd.read_csv(UPSTREAM_CSV)
@@ -1049,12 +1061,22 @@ def mvroc_taxonomies():
     skipped = []
 
     for i, (provid, sols) in enumerate(groups, start=1):
-        if provid in done:
+        already = provid in done
+        if already and not force:
             print(f"{provid}: already in taxonomies.csv, skip")
             skipped.append(provid)
             continue
         # --> Classify every solution of this asteroid.
-        rows = mvroc_taxonomy_asteroid(sols, provid)
+        if force and already:
+            print(f"{provid}: force, repeating the taxonomy")
+            figure = f"{FIG_DIR}/{mv.slug(provid)}_taxonomy.webp"
+            if os.path.isfile(figure):
+                os.remove(figure)
+        rows = mvroc_taxonomy_asteroid(
+            sols, provid, write_csv=not (force and already)
+        )
+        if force and already and rows:
+            mv.replace_provid_rows(RESULTS_CSV, [provid], rows, RESULTS_COLUMNS)
         done.add(provid)
         if any(row["taxonomy_lsst"] != NO_DATA for row in rows):
             classified.append(provid)

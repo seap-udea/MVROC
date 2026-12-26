@@ -2,7 +2,8 @@
 """Pack pipeline/outputs and copy the archive to the Google Drive mirror.
 
 Writes mvroc_pipeline_outputs.tar.gz and copies it with rsync only when
-the archive differs from the copy already on Drive.
+the archive differs from the copy already on Drive. After the Drive copy
+matches the local archive, the local archive is deleted.
 
 Run from pipeline/ (or via make):
 
@@ -127,6 +128,34 @@ def copy_archive():
     print(f"Backup written to {DEST}")
 
 
+def remove_local_archive():
+    """Delete the local archive after the Drive copy matches it.
+
+    The local file is kept when the Drive copy is missing or has a
+    different size.
+    """
+    if not os.path.isfile(DEST):
+        raise SystemExit(
+            f"Drive archive missing after the copy: {DEST}\n"
+            f"The local archive was kept: {ARCHIVE}"
+        )
+    local_size = os.path.getsize(ARCHIVE)
+    try:
+        drive_size = os.path.getsize(DEST)
+    except OSError:
+        raise SystemExit(
+            f"The Google Drive archive is not available locally: {DEST}\n"
+            f"The local archive was kept: {ARCHIVE}"
+        )
+    if drive_size != local_size:
+        raise SystemExit(
+            f"Drive archive size {drive_size:,} differs from local "
+            f"{local_size:,}. The local archive was kept."
+        )
+    os.remove(ARCHIVE)
+    print(f"Removed local archive {ARCHIVE}")
+
+
 def main():
     os.chdir(pipeline_dir())
     warn()
@@ -138,6 +167,7 @@ def main():
     require_local_archive(DEST)
     pack_outputs()
     copy_archive()
+    remove_local_archive()
 
 
 if __name__ == "__main__":

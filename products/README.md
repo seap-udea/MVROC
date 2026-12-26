@@ -2,7 +2,7 @@
 
 This folder holds the public products of the pipeline. The latest catalogue is [`mvroc_latest.csv`](mvroc_latest.csv). Each row is one retained rotation solution. An asteroid can contribute more than one row when more than one period folds the data well. A missing value is NaN.
 
-The dated releases stay in [`releases/`](releases/). The counts of the latest release are in [`RELEASE.md`](RELEASE.md). [`mvroc_quickstart.ipynb`](mvroc_quickstart.ipynb) reads `mvroc_latest.csv`. Figures for the README and the paper live in [`gallery/`](gallery/). Folding figures and solution figures used for public classification live in [`figures/`](figures/).
+The dated releases stay in [`releases/`](releases/). The counts of the latest release are in [`RELEASE.md`](RELEASE.md). [`mvroc_quickstart.ipynb`](mvroc_quickstart.ipynb) reads `mvroc_latest.csv`. Figures for the README and the paper live in [`gallery/`](gallery/). The LaTeX reports and their markdown versions live in [`reports/`](reports/). Folding figures and solution figures used for public classification live in [`figures/`](figures/).
 
 ## Columns
 
@@ -49,6 +49,8 @@ Osculating elements of the orbit used for the geometry. `Q` is the aphelion.
 | `node` | deg | Longitude of the ascending node. |
 | `peri` | deg | Argument of perihelion. |
 | `M` | deg | Mean anomaly. |
+| `norb` | rad/d | Mean motion, `sqrt(mu / a^3)`, with the MPC `mu = k^2` and `k = 0.01720209895`. |
+| `Porb` | d | Orbital period, `2 pi / norb`. |
 | `orbit_class` | | Orbital class from the cuts below. |
 
 `orbit_class` is the first matching label:
@@ -210,12 +212,13 @@ print(mvroc["provid"].nunique(), "asteroids")
 | File | Content |
 |---|---|
 | `gallery/orbital_distribution.png` | Orbital classes of all matched objects, the MOI and the MIC |
-| `gallery/mvroc_vs_literature_periods.png` | Catalogue periods against Greenstreet et al. and SBDB |
+| `gallery/mvroc_vs_literature_periods.png` | Catalogue periods against Greenstreet et al., Vavilov et al. and SBDB |
+| `reports/tab_pipeline.tex` | LaTeX counts of the reduction |
+| `reports/pipeline.md` | Markdown version of the pipeline counts |
+| `reports/tab_fastrotators.tex` | Fast-rotator table body |
+| `reports/fastrotators.md` | Markdown version of the fast-rotator table |
 | `gallery/Medellin-VROC-team.webp` | Catalogue team |
-| `gallery/mvroc-sbdb-periods.png` | Earlier comparison of rotation periods with the literature |
-| `gallery/MVROC-classification.png` | Earlier classification figure |
 | `gallery/vro-observations-hexbin.png` | Sky density of the Rubin observations |
-| `gallery/2023_WK24_*.webp` | Example light curve, phase curves, fit, shape and reflectance of 2023 WK24 |
 | `figures/folding_figures/` | Folding figures for public classification |
 | `figures/solution_figures/` | Solution figures for public classification |
 

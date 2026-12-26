@@ -43,3 +43,6 @@ pipeline/outputs/**
 code/carruba_comparison/
 
 paper/*
+# Local paper update script. Never commit to GitHub.
+products/.bin/
+products/.bin/**

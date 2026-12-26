@@ -16,6 +16,7 @@ Usage (always from the pipeline/ directory):
     python shapefits.py all nproc=4
     python shapefits.py all quiet nproc=4
     python shapefits.py "1997 NN1" force
+    python shapefits.py all force
 
 Reads retained periods from outputs/solutions/solutions.csv and photometry
 via mv.load_moi_photometry(). For every solution the color-corrected folded
@@ -1221,6 +1222,7 @@ def mvroc_shapefits():
     python shapefits.py "1981 US22"
     python shapefits.py 1981_US22
     python shapefits.py "1997 NN1" force
+    python shapefits.py all force
     python shapefits.py all
     python shapefits.py all quiet
     python shapefits.py all nproc=4
@@ -1257,7 +1259,8 @@ def mvroc_shapefits():
             'Usage: python shapefits.py "<provid>" | '
             "python shapefits.py all | python shapefits.py all quiet | "
             "python shapefits.py all nproc=4 | "
-            'python shapefits.py "<provid>" force'
+            'python shapefits.py "<provid>" force | '
+            "python shapefits.py all force"
         )
         raise SystemExit(2)
     target, quiet, nproc, force = parsed

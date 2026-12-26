@@ -11,6 +11,7 @@ Usage (always from the pipeline/ directory):
     python mics_OI.py "1981 US22"
     python mics_OI.py 1981_US22
     python mics_OI.py all
+    python mics_OI.py all force
 
 A folding figure is a MIC when gallapp marked at least one panel
 select-1 ... select-5. Panel 1 is the first foldings.csv row of that
@@ -281,11 +282,14 @@ def mvroc_mics_OI():
     * provid - one Rubin designation, e.g. "1981 US22" or 1981_US22.
       Prints the MIC decision and does not rewrite mics.csv.
     * all - every classified folding figure. Rewrites outputs/mics/mics.csv.
+    * force - accepted with one provid or with all. `all` already
+      rewrites mics.csv.
 
     Examples
     --------
     python mics_OI.py "1981 US22"
     python mics_OI.py all
+    python mics_OI.py all force
 
     Inputs
     ------
@@ -311,12 +315,16 @@ def mvroc_mics_OI():
     """
 
     # --> Check command-line arguments.
-    if len(sys.argv) != 2:
-        print('Usage: python mics_OI.py "<provid>" | python mics_OI.py all')
+    parsed = mv.read_provid_cli([arg.strip() for arg in sys.argv[1:]])
+    if parsed is None:
+        print(
+            'Usage: python mics_OI.py "<provid>" | python mics_OI.py all | '
+            "python mics_OI.py all force"
+        )
         raise SystemExit(2)
+    target, force = parsed
 
     # --> Get the target provid.
-    target = sys.argv[1].strip()
     if target.lower() != "all":
         target = target.replace("_", " ")
 
@@ -332,6 +340,8 @@ def mvroc_mics_OI():
 
     print(f"Output: {OUT_DIR}")
     print(f"Log: {LOG_FILE}")
+    if force:
+        print("force: the MIC list is recomputed")
     t0 = time.perf_counter()
 
     # --> Read the classification and the upstream tables.
