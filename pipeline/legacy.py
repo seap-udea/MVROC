@@ -11,6 +11,7 @@ Usage (always from the pipeline/ directory):
     python legacy.py "1981 US22"
     python legacy.py 1981_US22
     python legacy.py all
+    python legacy.py all force
 
 One row of legacy.csv is one property of one MOI object. SBDB supplies
 every physical parameter returned by the query API. Greenstreet et al.
@@ -412,11 +413,14 @@ def mvroc_legacy():
       Prints the literature rows of that object and does not rewrite
       legacy.csv.
     * all - every MOI object. Rewrites outputs/legacy/legacy.csv.
+    * force - accepted with one provid or with all. `all` already
+      rewrites legacy.csv.
 
     Examples
     --------
     python legacy.py "1981 US22"
     python legacy.py all
+    python legacy.py all force
 
     Inputs
     ------
@@ -442,12 +446,16 @@ def mvroc_legacy():
     None
     """
     # --> Check command-line arguments.
-    if len(sys.argv) != 2:
-        print('Usage: python legacy.py "<provid>" | python legacy.py all')
+    parsed = mv.read_provid_cli([arg.strip() for arg in sys.argv[1:]])
+    if parsed is None:
+        print(
+            'Usage: python legacy.py "<provid>" | python legacy.py all | '
+            "python legacy.py all force"
+        )
         raise SystemExit(2)
+    target, force = parsed
 
     # --> Get the target provid.
-    target = sys.argv[1].strip()
     if target.lower() != "all":
         target = target.replace("_", " ")
 
@@ -463,6 +471,8 @@ def mvroc_legacy():
 
     print(f"Output: {OUT_DIR}")
     print(f"Log: {LOG_FILE}")
+    if force:
+        print("force: the literature table is recomputed")
     t0 = time.perf_counter()
 
     # --> MOI designations and the names that identify them in the literature.

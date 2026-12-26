@@ -18,12 +18,12 @@ STAGE_DIRS = \
 	outputs/mics \
 	outputs/solutions \
 	outputs/solutions/solutions_figures \
+	outputs/solutions/solutions_data \
 	outputs/taxonomies \
 	outputs/taxonomies/taxonomies_figures \
 	outputs/shapefits \
 	outputs/shapefits/shapefits_figures \
 	outputs/mvroc \
-	outputs/mvroc/mvroc_figures \
 	outputs/products
 
 # Stage names accepted by cleanstep (outputs/<STEP>).

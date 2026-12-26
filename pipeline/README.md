@@ -83,7 +83,8 @@ python .bin/get_pipeline_outputs.py
 `make get_outputs` does not run on the master copy of the repository. That
 copy contains `pipeline/.lock_master`, which is not published on GitHub.
 On the master copy the outputs are produced by the drivers and saved with
-`make backup`.
+`make backup`. That command packs `outputs/`, copies the archive to
+Google Drive, and then deletes the local `mvroc_pipeline_outputs.tar.gz`.
 
 Check:
 
@@ -131,37 +132,44 @@ inputs
   → shapefits → mvroc → products
 ```
 
-| Order | Stage | Driver today | Number objects | CPU time | Notes |
-|------:|-------|--------------|---------------:|----------|-------|
-| 1 | `crossmatches` | `crossmatches.py` | 300,992 | 10.9 min (2 ms/object) | needs obs + MPCORB (+ MPC API) |
-| 2 | `orbits` | `orbits.py` | 300,992 | 0.3 min (0.06 ms/object) | needs `crossmatches.csv` + MPCORB |
-| 3 | `classification` | `classification.py` | 300,992 | 0.2 min (0.04 ms/object) | needs `orbits.csv`; writes `orbit_class` and `classification_figures/orbital_distribution.webp` |
-| 4 | `states` | `states.py` | 300,992 | 1.5 min (0.3 ms/object) | runs after classification; needs `orbits.csv`, obs and `inputs/kernels/` |
-| 5 | `mois` | `mois.py` | 9,476 | 1.0 min (6 ms/object) | Nobs >= 100, in `states.parquet`, and not a comet; needs obs, states and `crossmatches.csv` |
-| 6 | `legacy` | `legacy.py` | 9,476 | 5.1 min | after `mois`; SBDB physical properties and Greenstreet et al. (2026) periods of the MOI; needs `mois.parquet`, `crossmatches.csv` and `inputs/greenstreet_et_al-2026.csv` |
-| 7 | `periodograms` | `periodograms.py` | 8,000 | ~72 h (33,000 ms/object) | needs photometry (mois+states+crossmatches) |
-| 8 | `foldings` | `foldings.py` | 7,737 | 59.3 min (460 ms/object) | needs `periodograms.csv` |
-| 9 | `mics` | `mics_OI.py` | 816 | < 0.1 min (< 10 ms/object) | human select-1..5 in `foldings_figures/.gallapp_multi` → `mics.csv`. j or g alone stay out; j or g plus a selected panel still enter |
-| 10 | `solutions` | `solutions.py` | 739 | 4.5 min (365 ms/object) | needs `mics.csv` |
-| 11 | `taxonomies` | `taxonomies.py` | 739 | 1.6 min (130 ms/object) | needs `solutions.csv` (colors g-r, r-i, i-z) |
-| 12 | `shapefits` | `shapefits.py` | 739 | | after `taxonomies`; contact-binary and ellipsoid fits of each retained solution; needs `solutions.csv` and photometry |
-| 13 | `mvroc` | `mvroc.py` | 739 | 0.8 min (65 ms/object) | joins each solution into `outputs/mvroc/mvroc.csv` and, with `all`, writes `pipeline-counts.tex` |
-| 14 | `products` | `products.py` | 739 | 0.1 min | last stage; writes `../products/gallery/orbital_distribution.png`, copies the folding and solution figures, releases `../products/releases/mvroc_YYYYMMDD.csv` and writes `../products/RELEASE.md` |
+| Order | Stage | Driver today | Number objects | CPU time | Files | Notes |
+|------:|-------|--------------|---------------:|----------|-------|-------|
+| 1 | `crossmatches` | `crossmatches.py` | 300,992 | 10.9 min (2 ms/object) | 3 files, 15.4 MB, 5,262 kB/file | needs obs + MPCORB (+ MPC API) |
+| 2 | `orbits` | `orbits.py` | 300,992 | 0.3 min (0.06 ms/object) | 2 files, 35.8 MB, 18,311 kB/file | needs `crossmatches.csv` + MPCORB |
+| 3 | `classification` | `classification.py` | 300,992 | 0.2 min (0.04 ms/object) | 3 files, 4.2 MB, 1,432 kB/file | needs `orbits.csv`; writes `orbit_class` and `classification_figures/orbital_distribution.webp` |
+| 4 | `states` | `states.py` | 300,992 | 1.5 min (0.3 ms/object) | 2 files, 358.6 MB, 183,602 kB/file | runs after classification; needs `orbits.csv`, obs and `inputs/kernels/` |
+| 5 | `mois` | `mois.py` | 9,476 | 1.0 min (6 ms/object) | 2 files, 221.7 MB, 113,495 kB/file | Nobs >= 100, in `states.parquet`, and not a comet; needs obs, states and `crossmatches.csv` |
+| 6 | `legacy` | `legacy.py` | 9,476 | 5.1 min | 2 files, 596 kB, 298 kB/file | after `mois`; SBDB physical properties and Greenstreet et al. (2026) periods of the MOI; needs `mois.parquet`, `crossmatches.csv` and `inputs/greenstreet_et_al-2026.csv` |
+| 7 | `periodograms` | `periodograms.py` | 8,000 | ~72 h (33,000 ms/object) | 9,456 files, 504.1 MB, 54.6 kB/file | needs photometry (mois+states+crossmatches) |
+| 8 | `foldings` | `foldings.py` | 7,737 | 71.4 min (554 ms/object) | 33,484 files, 1.09 GB, 34.2 kB/file | needs `periodograms.csv` |
+| 9 | `mics` | `mics_OI.py` | 816 | < 0.1 min (< 10 ms/object) | 2 files, 49.7 kB, 24.8 kB/file | human select-1..5 in `foldings_figures/.gallapp_multi` → `mics.csv`. j or g alone stay out; j or g plus a selected panel still enter |
+| 10 | `solutions` | `solutions.py` | 739 | 4.5 min (365 ms/object) | 1,155 files, 77.4 MB, 68.6 kB/file | needs `mics.csv` |
+| 11 | `taxonomies` | `taxonomies.py` | 739 | 1.6 min (130 ms/object) | 195 files, 14.3 MB, 74.8 kB/file | needs `solutions.csv` (colors g-r, r-i, i-z) |
+| 12 | `shapefits` | `shapefits.py` | 739 | 20.5 min (1,664 ms/object) | 1,150 files, 105.6 MB, 94.0 kB/file | after `taxonomies`; contact-binary and ellipsoid fits of each retained solution; needs `solutions.csv` and photometry |
+| 13 | `mvroc` | `mvroc.py` | 739 | 0.8 min (65 ms/object) | 4 files, 1.6 MB, 398 kB/file | joins each solution into `outputs/mvroc/mvroc.csv` |
+| 14 | `products` | `products.py` | 739 | 0.1 min | 9,381 files, 926.6 MB, 101 kB/file | last stage; writes `../products/gallery/orbital_distribution.png`, the reports in `../products/reports/`, copies the folding and solution figures, releases `../products/releases/mvroc_YYYYMMDD.csv` and writes `../products/RELEASE.md` |
 
 Number of objects and CPU time are for the data available in November 2026.
 The times come from the stage logs in `outputs/`. Classification was timed
 on 23 December 2026 with the same 300,992-object `orbits.csv`. The `mvroc`
-catalogue was timed the same day. Periodograms come from
+catalogue was timed the same day. Shapefits was timed on
+24 December 2026 with 4 workers; 20.5 min is the wall time of that run.
+Foldings is 59.3 min for the figures and `foldings.csv`, plus 12.1 min for
+the panel-data run of 26 December 2026. Periodograms come from
 `code/figures/figures_mvroc_moi/processing.log`: the 18 November 2026 run used
 2 workers, and 33,000 ms/object is the CPU time of one asteroid. The pipeline
 driver runs one asteroid at a time, so the stage estimate is that CPU time
 times 8,000 objects. The logs print the stage time to 0.1 min; `mics` finished
 below that resolution. The per-object value is the stage time divided by the
-number of objects in the table.
+number of objects in the table. The files column was measured on
+26 December 2026. It gives the number of files, the total size on disk and
+the mean size per file, with 1 kB = 1024 bytes. Each stage counts the files
+under `outputs/<stage>/`. Products also counts `../products/`. The folding
+count leaves out `gallapp-sidecars-521.zip` and the backup of `.gallapp_multi`.
 
 `mics_OI.py` reads the gallapp classification and writes `outputs/mics/mics.csv`. An object marked only `j` or only `g` is not a MIC. An object that also has a selected panel enters even when `j` or `g` is present.
 
-`solutions.py` writes one folding figure per solution in `outputs/solutions/solutions_figures/`. The gallapp class list for those curves is `outputs/solutions/solutions_figures/.gallapp_classes`: `clean-fold` (c), `scattered` (s), `contaminated` (x), `phase-incomplete` (p), `low-amplitude` (a), `misaligned` (m), `undersampled` (u) and `excluded` (e). `make cleanstep STEP=solutions` keeps that class list.
+`solutions.py` writes one folding figure per solution in `outputs/solutions/solutions_figures/`. The class scheme for those curves is in `tmp/classes.md`: `excluded` (e), `uncertain` (u), `clustered` (r), `clean-fold` (c), `noisy` (n), `scattered` (s), `undersampled` (d), `phase-incomplete` (p), `contaminated` (x), `anomalous` (a) and `non-harmonic` (h). The marks `jpl-sbdb` (j) and `green` (g) record a published period. The gallapp file `outputs/solutions/solutions_figures/.gallapp_classes` still holds the previous class list until the classification driver is updated. `make cleanstep STEP=solutions` keeps that class list.
 
 ### Orbital classes
 
@@ -192,7 +200,8 @@ number of objects in the table.
 
 ## Run the available drivers
 
-One positional argument: a provid or `all`.
+One positional argument: a provid or `all`. Add `force` to recompute objects
+that are already in the stage output.
 
 Build the early stages for the whole catalogue (in this order):
 
@@ -239,6 +248,7 @@ python periodograms.py all quiet
 python periodograms.py all nproc=4
 python periodograms.py all quiet nproc=4
 python foldings.py all quiet
+python foldings.py all data quiet
 python mics_OI.py all
 python solutions.py all
 python taxonomies.py all
@@ -253,7 +263,13 @@ the MOI photometry. The parent process writes `periodograms.csv` or
 
 Each run **appends** to `outputs/<stage>/<stage>.csv` and writes a log plus
 optional WebP figures. Re-running the same provid **skips** if that provid is
-already in the CSV (delete the CSV to start clean).
+already in the CSV. `force` recomputes that provid and replaces its rows and
+figures:
+
+```bash
+python orbits.py all force
+python periodograms.py "1981 US22" force
+```
 
 Typical products after the smoke-test:
 
@@ -262,8 +278,10 @@ outputs/periodograms/periodograms.csv
 outputs/periodograms/periodograms_figures/1981_US22_periodogram.webp
 outputs/foldings/foldings.csv
 outputs/foldings/foldings_figures/1981_US22_folding.webp
+outputs/foldings/foldings_data/1981_US22_P1_folding.csv
 outputs/solutions/solutions.csv
 outputs/solutions/solutions_figures/1981_US22_S1_solution.webp
+outputs/solutions/solutions_data/1981_US22_S1_folding.csv
 outputs/taxonomies/taxonomies.csv
 outputs/taxonomies/taxonomies_figures/1972_TC2_taxonomy.webp
 outputs/shapefits/shapefits.csv
@@ -293,14 +311,18 @@ orbital class, the MIC and periodogram context, every column of
 `solutions.csv`, every column of `taxonomies.csv`, every shape-fit column of
 `shapefits.csv`, and the literature columns `sbdb_*` and `g2026_*` from
 `outputs/legacy/legacy.csv`. `mvroc.csv` is rewritten
-on every run. With `all`, the same run writes `outputs/mvroc/pipeline-counts.tex`.
+on every run. The catalogue stage writes only that table and `mvroc.log`.
 The shared pipeline helpers live in `mvroc_common.py`.
 
 `products.py` is the last stage. Run `python products.py all` after `mvroc.py all`.
 It writes `../products/gallery/orbital_distribution.png`, the orbital-class
 histograms of all objects, the MOI and the MIC, and
 `../products/gallery/mvroc_vs_literature_periods.png`, the catalogue
-periods against Greenstreet et al. and SBDB. It copies the folding figures
+periods against Greenstreet et al., Vavilov et al. and SBDB. It writes the LaTeX reports
+`../products/reports/tab_pipeline.tex` and
+`../products/reports/tab_fastrotators.tex`, and the markdown versions
+`../products/reports/pipeline.md` and
+`../products/reports/fastrotators.md`. It copies the folding figures
 to `../products/figures/folding_figures/` and the solution figures to
 `../products/figures/solution_figures/`, including the gallapp class files used
 for public classification. It copies `outputs/mvroc/mvroc.csv` to
