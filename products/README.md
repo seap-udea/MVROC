@@ -123,12 +123,28 @@ Colors come from the joint multiband fit. One rotation model is shared by the fi
 
 ### Quality
 
-The quality score and the use band come from `remics.csv`. They belong to the solution. The orbit column `Q` is the aphelion, so the quality score is stored as `Q_quality`. A solution that was not classified has both values missing.
+The folding classes, the quality score and the use band come from `remics.csv`. They belong to the solution. The orbit column `Q` is the aphelion, so the quality score is stored as `Q_quality`. A solution that was not classified has all three values missing.
 
 | Column | Unit | Meaning |
 |---|---|---|
-| `Q_quality` | | Quality score of the solution, from 1 to 9. |
+| `folding_classes` | | Classes of the folded light curve, assigned by eye. Each code is followed by a period, for example `s.p.x.h.`. |
+| `Q_quality` | | Quality score of the solution, from 1 (best) to 9 (worst). |
 | `band` | | Use band `A`, `B`, `C` or `D`. |
+
+The codes in `folding_classes` are listed below. A solution may carry more than one.
+
+| Code | Class | Meaning |
+|---|---|---|
+| `u` | uncertain | The data do not decide whether a rotation is present. |
+| `r` | clustered | The observations fall in groups, often one group per band. |
+| `c` | clean-fold | The brightness modulation is clear and compatible with the harmonic fit. |
+| `n` | noisy | The photometric errors or the scatter are comparable to the amplitude. |
+| `s` | scattered | The errors are small, but the points are spread about the curve. |
+| `d` | undersampled | Very few data are available. |
+| `p` | phase-incomplete | Some parts of the rotation phase have no data. |
+| `x` | contaminated | Some points lie two or three amplitudes away from the main curve. |
+| `a` | anomalous | The curve shows different variations in different colours, or bumps. |
+| `h` | non-harmonic | The curve has sharp peaks or flat maxima. |
 
 ### Photometric taxonomy
 
@@ -235,6 +251,11 @@ These values belong to the asteroid and are repeated on every solution. A missin
 | `g2026_axial_elongation` | | Axial elongation of Greenstreet et al. (2026). |
 
 ## How to read the catalogue
+
+`paper_figures.py`, run from this folder or from the notebook, writes the catalogue paper figures into `../paper/figs/nb_*.png`.
+The same plotting code is available in separate cells in
+[`papers/mvroc-2026/prepare_figures.ipynb`](papers/mvroc-2026/prepare_figures.ipynb);
+run it from its own directory to write the figures to `papers/mvroc-2026/figures/`.
 
 Open [`mvroc_quickstart.ipynb`](mvroc_quickstart.ipynb) from this folder.
 

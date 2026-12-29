@@ -27,7 +27,8 @@ The excluded lines are then removed from .gallapp_multi, so a later run
 does not exclude a different curve.
 
 remics.csv stores the solutions that remain after the exclusion, with
-the class letters, the quality score Q and the use band. A solution
+the class letters, the quality score Q and the use band. The literature
+marks j and g enter Q but are not written with the classes. A solution
 marked e is left out of remics.csv. Q follows tmp/classes.md.
 """
 
@@ -59,7 +60,7 @@ CLASS_ORDER = ("e", "u", "r", "c", "n", "s", "d", "p", "x", "a", "h", "j", "g")
 SCORING_SKIP = {"e", "j", "g", "c", "p", "r", "d"}
 PHASE_BINS = 20
 N_REF = 100.0
-RESULTS_COLUMNS = ["provid", "solution_id", "classes", "Q", "band"]
+RESULTS_COLUMNS = ["provid", "solution_id", "folding_classes", "Q", "band"]
 
 # ---------------------------------------------------------------------------
 # Classification
@@ -169,23 +170,25 @@ def class_string(letters):
     Returns
     -------
     str
-        Letters separated by comma and space, e.g. "s, d, p, a".
-        An excluded solution is stored as "e".
+        Each letter followed by a period, without spaces, e.g. "s.d.p.a.".
+        An excluded solution is stored as "e.". The literature marks j and g
+        are for internal use and are not written.
 
     Examples
     --------
     >>> class_string(["a", "p", "s", "d"])
-    's, d, p, a'
+    's.d.p.a.'
+    >>> class_string(["c", "j", "g"])
+    'c.'
     >>> class_string(["e", "j"])
-    'e'
+    'e.'
     """
-    present = set(letters)
+    present = set(letters) - {"j", "g"}
     if "e" in present:
-        return "e"
+        return "e."
     if "u" in present and "c" in present:
         present.discard("c")
-    ordered = [letter for letter in CLASS_ORDER if letter in present]
-    return ", ".join(ordered)
+    return "".join(f"{letter}." for letter in CLASS_ORDER if letter in present)
 
 
 def scoring_letters(letters):
@@ -567,7 +570,7 @@ def mvroc_remics_OI():
             {
                 "provid": provid,
                 "solution_id": solution_id,
-                "classes": classes,
+                "folding_classes": classes,
                 "Q": score,
                 "band": quality_band(score),
             }

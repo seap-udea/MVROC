@@ -88,7 +88,7 @@ SHAPE_COLUMNS = [
 ]
 SIZE_COLUMNS = [col for col in sz.RESULTS_COLUMNS if col != "provid"]
 # remics.csv calls the quality score Q. Catalogue Q is already the aphelion.
-REMICS_COLUMNS = ["Q_quality", "band"]
+REMICS_COLUMNS = ["folding_classes", "Q_quality", "band"]
 DYNAMICS_COLUMNS = ["resonance", "state", "max_gap_deg", "t_max_yr"]
 
 RESULTS_COLUMNS = [
@@ -406,7 +406,7 @@ def catalogue_rows(objects, provids=None):
 
     catalogue = solutions.merge(objects, on="provid", how="left")
     catalogue = catalogue.merge(
-        remics[["provid", "solution_id", "Q_quality", "band"]],
+        remics[["provid", "solution_id", *REMICS_COLUMNS]],
         on=["provid", "solution_id"],
         how="left",
     )
@@ -574,7 +574,8 @@ def mvroc_mvroc():
     outputs/solutions/solutions.csv
         One row per retained photometric solution.
     outputs/remics/remics.csv
-        Quality score Q and use band of each remaining solution.
+        Folding classes, quality score Q and use band of each remaining
+        solution.
     outputs/taxonomies/taxonomies.csv
         Taxonomic result of each solution.
     outputs/shapefits/shapefits.csv

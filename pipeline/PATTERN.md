@@ -1327,7 +1327,7 @@ asteroid. `mvroc.csv` is rewritten on every run.
 | `n_solutions`, `selection` | MIC selection |
 | `p_rot_dem_h`, `votes_dem`, `n_series_dem`, `bands_dem` | Democratic period search |
 | solution columns | Every `solutions.csv` column except `provid` and `solution_id`, including fold metrics, solution band counts and colors |
-| `Q_quality`, `band` | Quality score and use band from `remics.csv`. Catalogue `Q` remains the aphelion |
+| `folding_classes`, `Q_quality`, `band` | Folding classes, quality score and use band from `remics.csv`. Catalogue `Q` remains the aphelion |
 | taxonomy columns | Every `taxonomies.csv` column except `provid` and `solution_id` |
 | shape-fit columns | Every `shapefits.csv` column except `provid`, `solution_id` and `p_rot_h` |
 | size columns | Every `sizes.csv` column except `provid` |

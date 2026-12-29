@@ -2649,6 +2649,27 @@ def write_read_notebook():
                     "objects[\"orbit_class\"].value_counts()\n",
                 ],
             },
+            {
+                "cell_type": "markdown",
+                "metadata": {},
+                "source": [
+                    "## Paper figures\n",
+                    "\n",
+                    "`paper_figures.py` writes the figures of the catalogue paper "
+                    "into `../paper/figs/nb_*.png` from `mvroc_latest.csv`. "
+                    "The light-curve gallery also reads "
+                    "`../pipeline/outputs/solutions/solutions_data/`.\n",
+                ],
+            },
+            {
+                "cell_type": "code",
+                "metadata": {},
+                "execution_count": None,
+                "outputs": [],
+                "source": [
+                    "%run paper_figures.py\n",
+                ],
+            },
         ],
     }
     with open(NOTEBOOK_FILE, "w", encoding="utf-8") as handle:
