@@ -123,13 +123,19 @@ Colors come from the joint multiband fit. One rotation model is shared by the fi
 
 ### Quality
 
-The folding classes, the quality score and the use band come from `remics.csv`. They belong to the solution. The orbit column `Q` is the aphelion, so the quality score is stored as `Q_quality`. A solution that was not classified has all three values missing.
+The folding classes and the class band come from `remics.csv`. They belong to the solution. A solution that was not classified has no folding classes and falls in class band `D`.
 
 | Column | Unit | Meaning |
 |---|---|---|
 | `folding_classes` | | Classes of the folded light curve, assigned by eye. Each code is followed by a period, for example `s.p.x.h.`. |
-| `Q_quality` | | Quality score of the solution, from 1 (best) to 9 (worst). |
-| `band` | | Use band `A`, `B`, `C` or `D`. |
+| `class_band` | | Band `A`, `B`, `C` or `D`, set by the folding classes. |
+
+| Class band | Folding classes |
+|---|---|
+| `A` | Optimally-fold (`o`). |
+| `B` | `c` or `s`, optionally with `x` or `h`, and no other class. |
+| `C` | `c` or `s` with `n`, optionally with `x` or `h`, and no other class. |
+| `D` | All the other solutions. |
 
 The codes in `folding_classes` are listed below. A solution may carry more than one.
 
@@ -138,6 +144,7 @@ The codes in `folding_classes` are listed below. A solution may carry more than 
 | `u` | uncertain | The data do not decide whether a rotation is present. |
 | `r` | clustered | The observations fall in groups, often one group per band. |
 | `c` | clean-fold | The brightness modulation is clear and compatible with the harmonic fit. |
+| `o` | optimally-fold | The fold is nearly perfect. It always appears with `c`, as `c.o.`. |
 | `n` | noisy | The photometric errors or the scatter are comparable to the amplitude. |
 | `s` | scattered | The errors are small, but the points are spread about the curve. |
 | `d` | undersampled | Very few data are available. |

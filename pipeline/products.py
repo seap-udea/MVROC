@@ -1937,6 +1937,13 @@ def fast_rotator_rows(catalogue):
     table["p_rot_h"] = pd.to_numeric(table["p_rot_h"], errors="coerce")
     table["D_km"] = pd.to_numeric(table["D_km"], errors="coerce")
     table["H_V"] = pd.to_numeric(table["H_V"], errors="coerce")
+    quality = pd.read_csv(mc.REMICS_CSV, usecols=["provid", "solution_id", "Q"])
+    quality["provid"] = quality["provid"].astype(str)
+    table = table.drop(columns="Q_quality", errors="ignore").merge(
+        quality.rename(columns={"Q": "Q_quality"}),
+        on=["provid", "solution_id"],
+        how="left",
+    )
     vavilov = set(vavilov_period_pairs(table)["provid"].astype(str))
     rows = []
     for provid, group in table.groupby("provid", sort=False):

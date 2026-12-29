@@ -197,7 +197,7 @@ file named `photometry.*`.
 | 8 | `foldings` | `outputs/periodograms/periodograms.csv` + photometry | `outputs/foldings/foldings.csv`, `foldings_figures/*_folding.webp`, `foldings_data/*_P*_folding.csv`, `foldings.log` |
 | 9 | `mics` | `outputs/foldings/foldings_figures/.gallapp_multi`, `outputs/foldings/foldings.csv`, `outputs/periodograms/periodograms.csv` | `outputs/mics/mics.csv`, `mics.log` |
 | 10 | `solutions` | `outputs/mics/mics.csv`, `outputs/orbits/orbits.csv` + photometry | `outputs/solutions/solutions.csv`, `solutions_figures/*_S*_solution.webp`, `solutions_data/*_S*_folding.csv`, `solutions.log` |
-| 11 | `remics` | `outputs/solutions/solutions.csv`, `outputs/solutions/solutions_figures/.gallapp_multi`, `outputs/solutions/solutions_figures/.gallapp_classes`, `outputs/mics/mics.csv` | `outputs/remics/remics.csv`, rewritten `solutions.csv` and `mics.csv`, `remics.log` |
+| 11 | `remics` | `outputs/solutions/solutions.csv`, `outputs/solutions/solutions_figures/.gallapp_multi`, `outputs/solutions/solutions_figures/.gallapp_classes`, `outputs/mics/mics.csv` | `outputs/remics/remics.csv`, `outputs/remics/remics_classes_*/`, rewritten `solutions.csv` and `mics.csv`, `remics.log` |
 | 12 | `taxonomies` | `outputs/solutions/solutions.csv` (colors `g-r`, `r-i`, `i-z`) | `outputs/taxonomies/taxonomies.csv`, `taxonomies_figures/*_taxonomy.webp`, `taxonomies.log` |
 | 13 | `shapefits` | `outputs/taxonomies/taxonomies.csv`, `outputs/solutions/solutions.csv` + photometry | `outputs/shapefits/shapefits.csv`, `shapefits_figures/*_S*_shapefits.webp`, `shapefits.log` |
 | 14 | `sizes` | `outputs/shapefits/shapefits.csv`, `outputs/taxonomies/taxonomies.csv`, `inputs/taxclass-albedos.csv` + photometry | `outputs/sizes/sizes.csv`, `sizes.log` |
@@ -1327,7 +1327,7 @@ asteroid. `mvroc.csv` is rewritten on every run.
 | `n_solutions`, `selection` | MIC selection |
 | `p_rot_dem_h`, `votes_dem`, `n_series_dem`, `bands_dem` | Democratic period search |
 | solution columns | Every `solutions.csv` column except `provid` and `solution_id`, including fold metrics, solution band counts and colors |
-| `folding_classes`, `Q_quality`, `band` | Folding classes, quality score and use band from `remics.csv`. Catalogue `Q` remains the aphelion |
+| `folding_classes`, `class_band` | Folding classes and class band from `remics.csv`. The quality score `Q` and the use band stay in `remics.csv` |
 | taxonomy columns | Every `taxonomies.csv` column except `provid` and `solution_id` |
 | shape-fit columns | Every `shapefits.csv` column except `provid`, `solution_id` and `p_rot_h` |
 | size columns | Every `sizes.csv` column except `provid` |

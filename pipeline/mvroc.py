@@ -22,12 +22,12 @@ Usage (always from the pipeline/ directory):
 One row per retained rotation solution. Object fields are repeated on every
 solution of that asteroid: identifiers, observation summary, mean absolute
 magnitude in each band, the orbit used, and the orbital class. The row then
-carries the photometric solution, the quality score and the use band, the
+carries the photometric solution, the folding classes and the class band, the
 taxonomic result, the shape fits, the size estimate and the resonance
 state. Literature properties of the same asteroid are stored as sbdb_*
 and g2026_*. The
-catalogue column Q is the aphelion. The remics quality score is stored as
-Q_quality, and the use band is stored as band.
+catalogue column Q is the aphelion. The remics quality score and use band
+are not copied to the catalogue.
 mvroc.csv is rewritten on every run. The catalogue stage writes only that
 table and its log. Public reports, LaTeX tables and gallery figures are
 written by products.py.
@@ -87,8 +87,7 @@ SHAPE_COLUMNS = [
     if col not in ("provid", "solution_id", "p_rot_h")
 ]
 SIZE_COLUMNS = [col for col in sz.RESULTS_COLUMNS if col != "provid"]
-# remics.csv calls the quality score Q. Catalogue Q is already the aphelion.
-REMICS_COLUMNS = ["folding_classes", "Q_quality", "band"]
+REMICS_COLUMNS = ["folding_classes", "class_band"]
 DYNAMICS_COLUMNS = ["resonance", "state", "max_gap_deg", "t_max_yr"]
 
 RESULTS_COLUMNS = [
@@ -400,7 +399,6 @@ def catalogue_rows(objects, provids=None):
     taxonomies["provid"] = taxonomies["provid"].astype(str)
     shapefits["provid"] = shapefits["provid"].astype(str)
     sizes["provid"] = sizes["provid"].astype(str)
-    remics = remics.rename(columns={"Q": "Q_quality"})
     if provids is not None:
         solutions = solutions[solutions["provid"].isin(provids)]
 
@@ -449,16 +447,16 @@ def print_catalogue(rows):
     >>> from contextlib import redirect_stdout
     >>> from io import StringIO
     >>> rows = pd.DataFrame({"provid": ["TEST"], "solution_id": [1],
-    ...     "provid_mpc": ["(1) Ceres"], "permid": [1], "n_obs": 10,
+    ...     "provid_mpc": ["(1) Ceres"], "provids_vro": ["TEST"], "permid": [1], "n_obs": 10,
     ...     "epoch_utc_ini": "2025-01-01 00:00:00",
-    ...     "epoch_utc_end": "2025-01-02 00:00:00", "a": [2.7],
+    ...     "epoch_utc_end": "2025-01-02 00:00:00", "a": [2.7], "e": [0.1], "incl": [5.0],
     ...     "orbit_class": ["MBA"], "p_rot_h": [5.0],
-    ...     "Q_quality": [2.3], "band": ["B"],
+    ...     "folding_classes": ["c.x."], "class_band": ["B"],
     ...     "taxonomy_lsst": ["S"]})
     >>> output = StringIO()
     >>> with redirect_stdout(output):
     ...     print_catalogue(rows)
-    >>> "orbit_class: MBA" in output.getvalue()
+    >>> "orbit_class  : MBA" in output.getvalue()
     True
     """
     first = rows.iloc[0]
@@ -476,8 +474,8 @@ def print_catalogue(rows):
     for _, row in rows.iterrows():
         print(
             f"  solution {row['solution_id']}: "
-            f"p_rot_h={row['p_rot_h']}  Q_quality={row['Q_quality']}  "
-            f"band={row['band']}  taxonomy={row['taxonomy_lsst']}"
+            f"p_rot_h={row['p_rot_h']}  folding_classes={row['folding_classes']}  "
+            f"class_band={row['class_band']}  taxonomy={row['taxonomy_lsst']}"
         )
 
 # ---------------------------------------------------------------------------

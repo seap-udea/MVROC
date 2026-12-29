@@ -27,12 +27,19 @@ The excluded lines are then removed from .gallapp_multi, so a later run
 does not exclude a different curve.
 
 remics.csv stores the solutions that remain after the exclusion, with
-the class letters, the quality score Q and the use band. The literature
-marks j and g enter Q but are not written with the classes. A solution
-marked e is left out of remics.csv. Q follows tmp/classes.md.
+the class letters, the class band, the quality score Q and the use band.
+The literature marks j and g enter Q but are not written with the classes.
+A solution marked e is left out of remics.csv. Q follows tmp/classes.md.
+
+The class band depends only on the class letters (CLASS_BANDS): A is
+optimally-fold, B is c or s, C is c or s with n, in B and C optionally with
+x and h, and D is every other solution. At the end of the run the solution
+figures of each class band are copied to outputs/remics/remics_classes_*/.
 """
 
 import os
+import re
+import shutil
 import sys
 import time
 
@@ -56,11 +63,22 @@ FOLDING_DATA_DIR = "outputs/foldings/foldings_data"
 GALLAPP_MULTI = f"{SOLUTION_FIG_DIR}/.gallapp_multi"
 GALLAPP_CLASSES = f"{SOLUTION_FIG_DIR}/.gallapp_classes"
 GALLAPP_BACKUP = f"{SOLUTION_FIG_DIR}/.gallapp_multi.pre_remics"
-CLASS_ORDER = ("e", "u", "r", "c", "n", "s", "d", "p", "x", "a", "h", "j", "g")
+CLASS_ORDER = ("e", "u", "r", "c", "o", "n", "s", "d", "p", "x", "a", "h", "j", "g")
 SCORING_SKIP = {"e", "j", "g", "c", "p", "r", "d"}
 PHASE_BINS = 20
 N_REF = 100.0
-RESULTS_COLUMNS = ["provid", "solution_id", "folding_classes", "Q", "band"]
+RESULTS_COLUMNS = ["provid", "solution_id", "folding_classes", "class_band", "Q", "band"]
+CLASS_BANDS = {
+    "A": r".*o\..*",
+    "B": r"(c\.|s\.)(x\.)?(h\.)?",
+    "C": r"(c\.n\.|n\.s\.)(x\.)?(h\.)?",
+}
+CLASS_BANDS["D"] = rf"(?!({'|'.join(CLASS_BANDS.values())})$).*"
+# Applied in order to turn a pattern into a folder name.
+NAME_WORDS = [
+    ("\\", ""), ("(?!", "_not_"), ("(?:", "_"), (".*", "_any_"),
+    ("|", "-or-"), ("?", "-opt"), ("*", "-star"), ("+", "-plus"), (")-", "-"),
+]
 
 # ---------------------------------------------------------------------------
 # Classification
@@ -172,7 +190,8 @@ def class_string(letters):
     str
         Each letter followed by a period, without spaces, e.g. "s.d.p.a.".
         An excluded solution is stored as "e.". The literature marks j and g
-        are for internal use and are not written.
+        are for internal use and are not written. optimally-fold implies
+        clean-fold, so o is always written as "c.o.".
 
     Examples
     --------
@@ -182,13 +201,42 @@ def class_string(letters):
     'c.'
     >>> class_string(["e", "j"])
     'e.'
+    >>> class_string(["o"])
+    'c.o.'
     """
     present = set(letters) - {"j", "g"}
     if "e" in present:
         return "e."
-    if "u" in present and "c" in present:
-        present.discard("c")
+    present = fold_codes(present)
     return "".join(f"{letter}." for letter in CLASS_ORDER if letter in present)
+
+
+def fold_codes(letters):
+    """Apply the rules between clean-fold, optimally-fold and uncertain.
+
+    Parameters
+    ----------
+    letters : iterable of str
+        Class letters of one solution.
+
+    Returns
+    -------
+    set of str
+        o adds c. u removes both c and o.
+
+    Examples
+    --------
+    >>> sorted(fold_codes(["o"]))
+    ['c', 'o']
+    >>> sorted(fold_codes(["u", "o"]))
+    ['u']
+    """
+    present = set(letters)
+    if "o" in present:
+        present.add("c")
+    if "u" in present:
+        present -= {"c", "o"}
+    return present
 
 
 def scoring_letters(letters):
@@ -203,17 +251,16 @@ def scoring_letters(letters):
     -------
     set of str
         Scientific classes and literature marks. excluded is removed.
-        clean-fold is removed when uncertain is also present.
+        optimally-fold adds clean-fold. Both are removed when uncertain
+        is also present.
 
     Examples
     --------
     >>> sorted(scoring_letters(["c", "u", "j"]))
     ['j', 'u']
     """
-    present = set(letters)
+    present = fold_codes(letters)
     present.discard("e")
-    if "u" in present and "c" in present:
-        present.discard("c")
     return present
 
 
@@ -320,7 +367,7 @@ def quality_score(letters, f_miss, n_points, amp_ratio):
     q = 1.0
     if "c" not in codes:
         q += 1.0
-    weights = {"h": -1.0, "s": 1.0, "x": 1.0, "n": 2.0, "a": 2.0, "u": 5.0}
+    weights = {"o": -1.0, "h": -1.0, "s": 1.0, "x": 1.0, "n": 2.0, "a": 2.0, "u": 5.0}
     for letter in codes:
         q += weights.get(letter, 0.0)
 
@@ -380,6 +427,73 @@ def quality_band(score):
     if score <= 6.0:
         return "C"
     return "D"
+
+
+# ---------------------------------------------------------------------------
+# Selection by class
+# ---------------------------------------------------------------------------
+def class_band(classes):
+    """Band of one folding_classes value.
+
+    Examples
+    --------
+    >>> [class_band(value) for value in ("c.o.", "s.x.", "c.n.", "c.p.")]
+    ['A', 'B', 'C', 'D']
+    """
+    return next(
+        band for band, pattern in CLASS_BANDS.items() if re.fullmatch(pattern, classes)
+    )
+
+
+def folder_suffix(pattern):
+    r"""Spell out a pattern using only characters that are safe in a shell.
+
+    >>> folder_suffix(r"(c\.|s\.)(x\.)?(h\.)?")
+    'c.-or-s._x.-opt_h.-opt'
+    """
+    for symbol, word in NAME_WORDS:
+        pattern = pattern.replace(symbol, word)
+    pattern = re.sub(r"[^A-Za-z0-9.-]+", "_", pattern)
+    return pattern.strip("_")
+
+
+def copy_selection(table, pattern, figures_dir, out_root):
+    """Copy the solution figures whose folding_classes match a pattern.
+
+    Parameters
+    ----------
+    table : pandas.DataFrame
+        remics.csv rows.
+    pattern : str
+        Regular expression that must match the whole folding_classes value.
+    figures_dir : str or path-like
+        Folder of the solution figures.
+    out_root : str or path-like
+        Folder where remics_classes_<suffix>/ is rebuilt.
+
+    Returns
+    -------
+    selected : pandas.DataFrame
+        Matching rows.
+    out_dir : str
+        Folder of the copied figures.
+    """
+    selected = table[table["folding_classes"].fillna("").str.fullmatch(pattern)]
+    figures = [
+        os.path.join(figures_dir, figure_name(row.provid, row.solution_id))
+        for row in selected.itertuples(index=False)
+    ]
+    missing = [figure for figure in figures if not os.path.isfile(figure)]
+    if missing:
+        raise SystemExit(f"{len(missing)} solution figures missing, e.g. {missing[0]}")
+
+    out_dir = os.path.join(out_root, f"remics_classes_{folder_suffix(pattern)}")
+    if os.path.isdir(out_dir):
+        shutil.rmtree(out_dir)
+    os.makedirs(out_dir)
+    for figure in figures:
+        shutil.copy2(figure, out_dir)
+    return selected, out_dir
 
 
 # ---------------------------------------------------------------------------
@@ -571,6 +685,7 @@ def mvroc_remics_OI():
                 "provid": provid,
                 "solution_id": solution_id,
                 "folding_classes": classes,
+                "class_band": class_band(classes),
                 "Q": score,
                 "band": quality_band(score),
             }
@@ -632,6 +747,9 @@ def mvroc_remics_OI():
     print(f"  Scored solutions: {int(scored.sum()):,}")
     for band in ("A", "B", "C", "D"):
         print(f"  Band {band}: {int((remics['band'] == band).sum()):,}")
+    for band, pattern in CLASS_BANDS.items():
+        selected, out_dir = copy_selection(remics, pattern, SOLUTION_FIG_DIR, OUT_DIR)
+        print(f"  Class band {band}: {len(selected):,} -> {out_dir}")
     print(f"Done in {(time.perf_counter() - t0) / 60.0:.1f} m -> {OUT_DIR}")
 
 
