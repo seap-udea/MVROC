@@ -199,7 +199,7 @@ file named `photometry.*`.
 | 10 | `solutions` | `outputs/mics/mics.csv`, `outputs/orbits/orbits.csv` + photometry | `outputs/solutions/solutions.csv`, `solutions_figures/*_S*_solution.webp`, `solutions_data/*_S*_folding.csv`, `solutions.log` |
 | 11 | `remics` | `outputs/solutions/solutions.csv`, `outputs/solutions/solutions_figures/.gallapp_multi`, `outputs/solutions/solutions_figures/.gallapp_classes`, `outputs/mics/mics.csv` | `outputs/remics/remics.csv`, `outputs/remics/remics_classes_*/`, rewritten `solutions.csv` and `mics.csv`, `remics.log` |
 | 12 | `taxonomies` | `outputs/solutions/solutions.csv` (colors `g-r`, `r-i`, `i-z`) | `outputs/taxonomies/taxonomies.csv`, `taxonomies_figures/*_taxonomy.webp`, `taxonomies.log` |
-| 13 | `shapefits` | `outputs/taxonomies/taxonomies.csv`, `outputs/solutions/solutions.csv` + photometry | `outputs/shapefits/shapefits.csv`, `shapefits_figures/*_S*_shapefits.webp`, `shapefits.log` |
+| 13 | `shapefits` | `outputs/remics/remics.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/solutions/solutions.csv` + photometry | `outputs/shapefits/shapefits.csv`, `shapefits_figures/*_S*_shapefits.webp`, `shapefits.log` |
 | 14 | `sizes` | `outputs/shapefits/shapefits.csv`, `outputs/taxonomies/taxonomies.csv`, `inputs/taxclass-albedos.csv` + photometry | `outputs/sizes/sizes.csv`, `sizes.log` |
 | 15 | `dynamics` | `outputs/mois/mois.parquet` or `outputs/mics/mics.csv`, `outputs/orbits/orbits.csv`, JPL Horizons (planets) | `outputs/dynamics/dynamics_mois.csv` or `dynamics_mics.csv`, `libration_states_<sample>/<resonance>.csv`, `dynamics_figures/*_dynamics.webp`, `dynamics.log` |
 | 16 | `mvroc` | `outputs/solutions/solutions.csv`, `outputs/remics/remics.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/shapefits/shapefits.csv`, `outputs/sizes/sizes.csv`, `outputs/mics/mics.csv`, `outputs/periodograms/periodograms.csv`, `outputs/orbits/orbits.csv`, `outputs/classification/classification.csv`, `outputs/crossmatches/crossmatches.csv`, `outputs/legacy/legacy.csv`, photometry | `outputs/mvroc/mvroc.csv`, `mvroc.log` |
@@ -342,9 +342,14 @@ and writes:
 
 **`shapefits.py`** reads:
 
+- `outputs/remics/remics.csv` (`class_band`)
 - `outputs/taxonomies/taxonomies.csv`
 - `outputs/solutions/solutions.csv` (`solution_id`, `p_rot_h`)
 - photometry via `mv.load_moi_photometry()`
+
+Only a solution in class band A or B is fitted. A solution in class band C
+or D keeps one `shapefits.csv` row with the shape columns blank, and no
+figure is written.
 
 Points farther than twice the light-curve amplitude from the two-peak curve
 are excluded from the fit and from the reduced chi-square.
@@ -1243,8 +1248,9 @@ Also written under `outputs/taxonomies/`:
 
 ### A.13 `outputs/shapefits/shapefits.csv`
 
-Contact-binary and ellipsoid fits of every retained solution. **One row per
-solution** of `solutions.csv`. The folded magnitudes are color-corrected onto
+Contact-binary and ellipsoid fits of the class-band A and B solutions.
+**One row per solution** of `solutions.csv`. A solution in class band C or D
+keeps the shape columns blank. The folded magnitudes are color-corrected onto
 the reference filter of the solution. `chi_r_sph` and `chi_r_ell` are the
 reduced chi-square of the two models. `absr_deltam_sph` and `absr_deltam_ell`
 are the mean absolute residual divided by the peak-to-peak amplitude of

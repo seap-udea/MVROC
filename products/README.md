@@ -182,7 +182,7 @@ The taxonomy uses `g-r`, `r-i` and `i-z`. Reflectances are normalised to g with 
 
 ### Shape fits
 
-Each solution is fitted twice on the color-corrected fold. The contact-binary model is two touching spheres. The ellipsoid model is an equator-on triaxial body. Both fits may shift the rotation period by up to 2 percent from `p_rot_h`. Points farther than twice the light-curve amplitude from the two-peak curve are left out of the fit. `chi_r` is the reduced chi-squared of the points that remain. `absr_deltam` is the mean absolute residual of those points divided by the peak-to-peak amplitude of that model.
+Only a solution in class band `A` or `B` is fitted, twice, on the color-corrected fold. A solution in class band `C` or `D` keeps these columns blank. The contact-binary model is two touching spheres. The ellipsoid model is an equator-on triaxial body. Both fits may shift the rotation period by up to 2 percent from `p_rot_h`. Points farther than twice the light-curve amplitude from the two-peak curve are left out of the fit. `chi_r` is the reduced chi-squared of the points that remain. `absr_deltam` is the mean absolute residual of those points divided by the peak-to-peak amplitude of that model.
 
 | Column | Unit | Meaning |
 |---|---|---|
@@ -260,9 +260,9 @@ These values belong to the asteroid and are repeated on every solution. A missin
 ## How to read the catalogue
 
 `paper_figures.py`, run from this folder or from the notebook, writes the catalogue paper figures into `../paper/figs/nb_*.png`.
-The same plotting code is available in separate cells in
-[`papers/mvroc-2026/prepare_figures.ipynb`](papers/mvroc-2026/prepare_figures.ipynb);
-run it from its own directory to write the figures to `papers/mvroc-2026/figures/`.
+The gallery figures are written by
+[`gallery/prepare_figures.ipynb`](gallery/prepare_figures.ipynb);
+run it from `gallery/` to write those figures into `gallery/`.
 
 Open [`mvroc_quickstart.ipynb`](mvroc_quickstart.ipynb) from this folder.
 
@@ -278,16 +278,28 @@ print(mvroc["provid"].nunique(), "asteroids")
 
 | File | Content |
 |---|---|
+| `gallery/prepare_figures.ipynb` | Notebook that writes the gallery figures not drawn by the pipeline |
+| `gallery/vro-observations-hexbin.png` | Sky density of the Rubin observations and the MVROC asteroids |
+| `gallery/cummulative-distribution-observations.png` | Number of asteroids with at least N observations |
 | `gallery/orbital_distribution.png` | Orbital classes of all matched objects, the MOI and the MIC |
 | `gallery/mvroc_vs_literature_periods.png` | Catalogue periods against Greenstreet et al., Vavilov et al. and SBDB |
 | `gallery/mic_taxonomies.png` | Taxonomy plane of the MIC asteroids with one letter class |
 | `gallery/period_vs_diameter.png` | Rotation period against estimated diameter, with the cohesion curves of Vavilov et al. (2026). Fast rotators carry the diameter error, and each solution is drawn separately |
+| `gallery/nb_sample.png` | Sample properties of the MIC asteroids |
+| `gallery/nb_rotation.png` | Rotation periods and fitted amplitudes |
+| `gallery/nb_rotper_vs_H.png` | Rotation period against mean absolute magnitude in each band |
+| `gallery/nb_lightcurves.png` | Folded light curves of selected solutions |
+| `gallery/nb_shapes.png` | Shape-model fits of the retained solutions |
+| `gallery/nb_bands.png` | Mean absolute magnitudes by filter |
+| `gallery/nb_colors.png` | Colour distributions of the MIC solutions |
+| `gallery/nb_spectra.png` | Reflectance spectra of the colour classes |
+| `gallery/nb_taxonomy_a.png` | Taxonomic class against semimajor axis |
+| `gallery/nb_orbits.png` | Orbital distribution of the MIC and the librating asteroids |
 | `reports/tab_pipeline.tex` | LaTeX counts of the reduction |
 | `reports/pipeline.md` | Markdown version of the pipeline counts |
 | `reports/tab_fastrotators.tex` | Fast-rotator table body |
 | `reports/fastrotators.md` | Markdown version of the fast-rotator table |
 | `gallery/Medellin-VROC-team.webp` | Catalogue team |
-| `gallery/vro-observations-hexbin.png` | Sky density of the Rubin observations |
 | `figures/folding_figures/` | Folding figures for public classification |
 | `figures/solution_figures/` | Solution figures for public classification |
 

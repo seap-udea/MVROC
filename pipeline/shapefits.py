@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Shape fits of every retained MVROC solution.
+"""Shape fits of the class-band A and B solutions.
 
 Stage: shapefits
-Upstream: taxonomies (outputs/taxonomies/taxonomies.csv),
+Upstream: remics (outputs/remics/remics.csv),
+taxonomies (outputs/taxonomies/taxonomies.csv),
 solutions (outputs/solutions/solutions.csv) and photometry
 (mois, states, crossmatches)
 Downstream: sizes
@@ -18,17 +19,20 @@ Usage (always from the pipeline/ directory):
     python shapefits.py "1997 NN1" force
     python shapefits.py all force
 
-Reads retained periods from outputs/solutions/solutions.csv and photometry
-via mv.load_moi_photometry(). For every solution the color-corrected folded
+Reads retained periods from outputs/solutions/solutions.csv, the class band
+from outputs/remics/remics.csv and photometry via mv.load_moi_photometry().
+Only a solution in class band A or B is fitted. Its color-corrected folded
 curve is fitted with a contact-binary model of two touching spheres and with
 an equator-on triaxial ellipsoid, following code/catalogue_pipeline.py.
-Writes outputs/shapefits/: shapefits.csv,
-shapefits_figures/<provid>_S<solution_id>_shapefits.webp and shapefits.log.
-One CSV row and one figure per solution. With `all quiet` the terminal
-shows only the asteroid name and the elapsed line; the log keeps the full
-text. `nproc=4` runs four asteroids at a time; the parent process is the
-only one that appends shapefits.csv. `force` repeats the fit of an asteroid
-already listed in shapefits.csv and replaces its rows and figures.
+A solution in class band C or D keeps one shapefits.csv row with the shape
+columns blank, and no figure is written. Writes outputs/shapefits/:
+shapefits.csv, shapefits_figures/<provid>_S<solution_id>_shapefits.webp
+and shapefits.log. One CSV row per solution, and one figure per fitted
+solution. With `all quiet` the terminal shows only the asteroid name and
+the elapsed line; the log keeps the full text. `nproc=4` runs four
+asteroids at a time; the parent process is the only one that appends
+shapefits.csv. `force` repeats the fit of an asteroid already listed in
+shapefits.csv and replaces its rows and figures.
 """
 
 import io
@@ -56,8 +60,14 @@ LOG_FILE = f"{OUT_DIR}/shapefits.log"
 QUIET = False  # all quiet: terminal shows only name and elapsed
 WORKER_DF = None  # photometry loaded once in each worker process
 WORKER_SOLUTIONS = None  # solutions loaded once in each worker process
+WORKER_BANDS = None  # class bands loaded once in each worker process
+WORKER_CLASSES = None  # folding classes loaded once in each worker process
 UPSTREAM_CSV = "outputs/taxonomies/taxonomies.csv"
+REMICS_CSV = "outputs/remics/remics.csv"
 SOLUTIONS_CSV = mv.SOLUTIONS_CSV
+FIT_BANDS = {"A", "B"}
+CLASS_BANDS = {}  # (provid, solution_id) -> class band
+FOLDING_CLASSES = {}  # (provid, solution_id) -> folding class string
 BAND_COLORS = fd.BAND_COLORS
 # A point farther than this many light-curve amplitudes from the curve
 # is left out of the shape fit and of the reduced chi-square.
@@ -697,7 +707,9 @@ def draw_ellipsoid_inset(ax, a_over_b, box=None):
     axins.set_aspect("equal", adjustable="box")
 
 
-def shapefits_plot(provid, solution_id, p_rot_h, frame, y, dy, freq0, spheres, ellipsoid):
+def shapefits_plot(
+    provid, solution_id, p_rot_h, frame, y, dy, freq0, spheres, ellipsoid, folding_class=None
+):
     """Plot the folded curve, both shape models, residuals and drawings.
 
     Parameters
@@ -716,6 +728,9 @@ def shapefits_plot(provid, solution_id, p_rot_h, frame, y, dy, freq0, spheres, e
         Photometric frequency of the solution, in cycles/day.
     spheres, ellipsoid : dict
         Fitted models.
+    folding_class : str or None, optional
+        Multi-label class string from remics.csv (e.g. ``c.x.``). Defaults to
+        ``folding_class_of(provid, solution_id)`` when omitted.
 
     Returns
     -------
@@ -785,10 +800,14 @@ def shapefits_plot(provid, solution_id, p_rot_h, frame, y, dy, freq0, spheres, e
     ax.invert_yaxis()
     ax.grid(True, alpha=0.3)
     ax.legend(loc="best", frameon=True, fontsize=7)
+    if folding_class is None:
+        folding_class = folding_class_of(provid, solution_id)
+    class_part = f", {folding_class}" if folding_class else ""
     ax.set_title(
-        f"Shape fits to {provid} (on ${ref}$), "
-        rf"$P_{{\mathrm{{rot}}}}$ = {p_rot_h:.6f} h (sol. {solution_id}), "
-        rf"$P_{{\mathrm{{sph}}}}$ = {spheres['p_rot_sph_h']:.4f} h"
+        f"Shape fits to {provid} (sol. {solution_id}{class_part}, on ${ref}$), "
+        rf"$P_{{\mathrm{{rot}}}} = {p_rot_h:.4f}$ h, "
+        rf"$P_{{\mathrm{{sph}}}} = {spheres['p_rot_sph_h']:.4f}$ h",
+        fontsize=10,
     )
     plt.setp(ax.get_xticklabels(), visible=False)
 
@@ -853,6 +872,108 @@ def shapefits_plot(provid, solution_id, p_rot_h, frame, y, dy, freq0, spheres, e
 # ---------------------------------------------------------------------------
 # Science: one asteroid
 # ---------------------------------------------------------------------------
+def load_class_bands(path=REMICS_CSV):
+    """Class band of every solution that remains after remics.
+
+    Parameters
+    ----------
+    path : str
+        remics.csv.
+
+    Returns
+    -------
+    dict
+        (provid, solution_id) -> class band.
+    """
+    table = pd.read_csv(path)
+    bands = {}
+    for row in table.itertuples(index=False):
+        bands[(str(row.provid).strip(), str(int(row.solution_id)))] = str(row.class_band).strip()
+    return bands
+
+
+def load_folding_classes(path=REMICS_CSV):
+    """Folding class string of every solution that remains after remics.
+
+    Parameters
+    ----------
+    path : str
+        remics.csv.
+
+    Returns
+    -------
+    dict
+        (provid, solution_id) -> folding class string (e.g. ``c.x.``), or ``""``.
+    """
+    table = pd.read_csv(path)
+    classes = {}
+    if "folding_classes" not in table.columns:
+        return classes
+    for row in table.itertuples(index=False):
+        raw = row.folding_classes
+        text = "" if pd.isna(raw) else str(raw).strip()
+        if text.lower() in {"nan", "none"}:
+            text = ""
+        classes[(str(row.provid).strip(), str(int(row.solution_id)))] = text
+    return classes
+
+
+def class_band_of(provid, solution_id):
+    """Class band of one solution, or D when remics has no row.
+
+    Parameters
+    ----------
+    provid : str
+        Asteroid name.
+    solution_id : str or int
+        Solution id.
+
+    Returns
+    -------
+    str
+    """
+    return CLASS_BANDS.get((str(provid).strip(), str(int(solution_id))), "D")
+
+
+def folding_class_of(provid, solution_id):
+    """Folding class string of one solution, or ``""`` when absent.
+
+    Parameters
+    ----------
+    provid : str
+        Asteroid name.
+    solution_id : str or int
+        Solution id.
+
+    Returns
+    -------
+    str
+    """
+    return FOLDING_CLASSES.get((str(provid).strip(), str(int(solution_id))), "")
+
+
+def solution_is_fitted(provid, solution_id):
+    """True when the solution is in class band A or B.
+
+    Parameters
+    ----------
+    provid : str
+        Asteroid name.
+    solution_id : str or int
+        Solution id.
+
+    Returns
+    -------
+    bool
+
+    Examples
+    --------
+    >>> solution_is_fitted("1981 US22", 1) in (True, False)
+    True
+    """
+    return class_band_of(provid, solution_id) in FIT_BANDS
+
+
 def empty_shape_row(provid, solution_id, p_rot_h):
     """CSV row with the shape columns left empty.
 
@@ -877,7 +998,7 @@ def empty_shape_row(provid, solution_id, p_rot_h):
 
 
 def mvroc_shapefits_asteroid(df, provid, solutions, qplot=True, write_csv=True):
-    """Fit both shape models to every retained solution of one asteroid.
+    """Fit both shape models to the class-band A and B solutions of one asteroid.
 
     Parameters
     ----------
@@ -899,25 +1020,39 @@ def mvroc_shapefits_asteroid(df, provid, solutions, qplot=True, write_csv=True):
         Result rows for shapefits.csv.
     """
     print("=" * 20 + "\n" + provid + "\n" + "=" * 20)
-    df_obj = mv.prepare_asteroid(df, provid)
     rows = []
-    if df_obj.empty:
-        print("  skip: no photometric observations in MOI photometry")
-        for _, sol in solutions.iterrows():
-            rows.append(empty_shape_row(provid, sol["solution_id"], sol["p_rot_h"]))
-        return rows
-
-    frame = so.prepare_twopeak_frame(df_obj)
-    if frame is None:
-        print("  skip: fewer than 2 filters for multiband fold")
-        for _, sol in solutions.iterrows():
-            rows.append(empty_shape_row(provid, sol["solution_id"], sol["p_rot_h"]))
-        return rows
-
-    dy = np.maximum(np.asarray(frame["ss"], dtype=float), 1e-4)
+    fitted = {}
+    fit_solutions = []
     for _, sol in solutions.iterrows():
         solution_id = sol["solution_id"]
+        band = class_band_of(provid, solution_id)
+        if band not in FIT_BANDS:
+            print(f"  solution {solution_id}: class band {band}, shape fit left blank")
+            figure = shapefits_figure_path(provid, solution_id)
+            if os.path.isfile(figure):
+                os.remove(figure)
+            continue
+        fit_solutions.append(sol)
+
+    frame = None
+    dy = None
+    if fit_solutions:
+        df_obj = mv.prepare_asteroid(df, provid)
+        if df_obj.empty:
+            print("  skip: no photometric observations in MOI photometry")
+        else:
+            frame = so.prepare_twopeak_frame(df_obj)
+            if frame is None:
+                print("  skip: fewer than 2 filters for multiband fold")
+            else:
+                dy = np.maximum(np.asarray(frame["ss"], dtype=float), 1e-4)
+
+    for sol in fit_solutions:
+        solution_id = sol["solution_id"]
         p_rot_h = float(sol["p_rot_h"])
+        if frame is None:
+            fitted[str(solution_id)] = empty_shape_row(provid, solution_id, p_rot_h)
+            continue
         freq = 48.0 / p_rot_h
         try:
             item = so.score_twopeak_frequency(frame, freq, [f"MVROC solution {solution_id}"])
@@ -944,7 +1079,7 @@ def mvroc_shapefits_asteroid(df, provid, solutions, qplot=True, write_csv=True):
             ellipsoid = fit_ellipsoid(frame_fit["ts"], y, dy_fit, freq, frame["t0"])
         except Exception as exc:
             print(f"  solution {solution_id}: fit failed ({exc})")
-            rows.append(empty_shape_row(provid, solution_id, p_rot_h))
+            fitted[str(solution_id)] = empty_shape_row(provid, solution_id, p_rot_h)
             continue
         if qplot:
             shapefits_plot(
@@ -958,7 +1093,7 @@ def mvroc_shapefits_asteroid(df, provid, solutions, qplot=True, write_csv=True):
         for column in SHAPE_COLUMNS:
             source = spheres if column in spheres else ellipsoid
             row[column] = source[column]
-        rows.append(row)
+        fitted[str(solution_id)] = row
         print(
             f"  solution {solution_id}: P_rot = {p_rot_h:.6f} h, "
             f"chi_r_sph = {spheres['chi_r_sph']:.2f}, "
@@ -970,6 +1105,13 @@ def mvroc_shapefits_asteroid(df, provid, solutions, qplot=True, write_csv=True):
             f"a/b = {ellipsoid['a_over_b']:.3f}, "
             f"P_ell = {ellipsoid['p_rot_ell_h']:.4f} h"
         )
+
+    for _, sol in solutions.iterrows():
+        solution_id = str(sol["solution_id"])
+        if solution_id in fitted:
+            rows.append(fitted[solution_id])
+        else:
+            rows.append(empty_shape_row(provid, sol["solution_id"], sol["p_rot_h"]))
 
     if write_csv:
         pd.DataFrame(rows, columns=RESULTS_COLUMNS).to_csv(
@@ -1035,7 +1177,7 @@ def read_shapefits_cli(args):
     return target, quiet, nproc, force
 
 def start_shapefits_worker(quiet):
-    """Load photometry and solutions once in a worker process.
+    """Load photometry, solutions and class bands once in a worker process.
 
     Parameters
     ----------
@@ -1046,7 +1188,7 @@ def start_shapefits_worker(quiet):
     -------
     None
     """
-    global QUIET, WORKER_DF, WORKER_SOLUTIONS
+    global QUIET, WORKER_DF, WORKER_SOLUTIONS, WORKER_BANDS, WORKER_CLASSES, CLASS_BANDS, FOLDING_CLASSES
     QUIET = quiet
     import matplotlib
 
@@ -1060,6 +1202,10 @@ def start_shapefits_worker(quiet):
         WORKER_DF = mv.load_moi_photometry()
         WORKER_SOLUTIONS = pd.read_csv(SOLUTIONS_CSV)
         WORKER_SOLUTIONS["provid"] = WORKER_SOLUTIONS["provid"].astype(str).str.strip()
+        WORKER_BANDS = load_class_bands()
+        WORKER_CLASSES = load_folding_classes()
+        CLASS_BANDS = WORKER_BANDS
+        FOLDING_CLASSES = WORKER_CLASSES
     finally:
         sys.stdout = parent_stdout
 
@@ -1096,7 +1242,10 @@ def run_shapefits_worker(provid):
     return provid, rows, buf.getvalue()
 
 def shapefits_succeeded(rows):
-    """True when at least one solution of the asteroid was fitted.
+    """True when the asteroid produced its shapefits rows.
+
+    A solution outside class bands A and B is left blank on purpose, so an
+    asteroid with only blank rows is still a completed asteroid.
 
     Parameters
     ----------
@@ -1106,9 +1255,9 @@ def shapefits_succeeded(rows):
     Returns
     -------
     bool
-        True if any row has a finite contact-binary chi-square.
+        True if the asteroid wrote at least one row.
     """
-    return bool(rows) and any(np.isfinite(row["chi_r_sph"]) for row in rows)
+    return bool(rows)
 
 def remove_shapefits_figures(provid):
     """Delete the shape-fit figures already written for one asteroid.
@@ -1216,7 +1365,7 @@ def mvroc_shapefits():
     Must be launched from the pipeline/ directory.
 
     Stage: shapefits
-    Upstream: taxonomies, solutions
+    Upstream: remics, taxonomies, solutions
     Downstream: sizes
 
     Command-line
@@ -1246,6 +1395,8 @@ def mvroc_shapefits():
 
     Inputs
     ------
+    outputs/remics/remics.csv
+        Class band of each remaining solution. Only A and B are fitted.
     outputs/taxonomies/taxonomies.csv
         Taxonomy stage marker. The fit itself uses the solution periods.
     outputs/solutions/solutions.csv
@@ -1257,10 +1408,13 @@ def mvroc_shapefits():
     Outputs
     -------
     outputs/shapefits/shapefits.csv
-        One row per retained solution, with contact-binary and ellipsoid
-        parameters. The parent process is the only writer when nproc > 1.
+        One row per retained solution. Class bands A and B carry the
+        contact-binary and ellipsoid parameters. Class bands C and D keep
+        those columns blank. The parent process is the only writer when
+        nproc > 1.
     outputs/shapefits/shapefits_figures/<provid>_S<solution_id>_shapefits.webp
-        Folded curve, both models, residuals and shape drawings.
+        Folded curve, both models, residuals and shape drawings, for a
+        class-band A or B solution.
     outputs/shapefits/shapefits.log
         Full run text (append mode). With all quiet the terminal is shorter.
 
@@ -1294,11 +1448,19 @@ def mvroc_shapefits():
     screen_and_log = mv.LogOutput(sys.__stdout__, log)
     sys.stdout = screen_and_log
 
+    if not os.path.isfile(REMICS_CSV):
+        raise SystemExit(
+            f"Missing upstream remics CSV: {REMICS_CSV}\n"
+            "Run the remics stage first (outputs/remics/remics.csv)."
+        )
     if not os.path.isfile(UPSTREAM_CSV):
         raise SystemExit(
             f"Missing upstream taxonomies CSV: {UPSTREAM_CSV}\n"
             "Run the taxonomies stage first (outputs/taxonomies/taxonomies.csv)."
         )
+    global CLASS_BANDS, FOLDING_CLASSES
+    CLASS_BANDS = load_class_bands()
+    FOLDING_CLASSES = load_folding_classes()
     if not os.path.isfile(SOLUTIONS_CSV):
         raise SystemExit(
             f"Missing upstream solutions CSV: {SOLUTIONS_CSV}\n"
@@ -1312,6 +1474,9 @@ def mvroc_shapefits():
     print(f"Output: {OUT_DIR}")
     print(f"Log: {LOG_FILE}")
     print(f"Upstream: {UPSTREAM_CSV}")
+    print(f"Class bands: {REMICS_CSV}")
+    n_fit = sum(1 for band in CLASS_BANDS.values() if band in FIT_BANDS)
+    print(f"Solutions in class bands A and B: {n_fit}")
 
     # --> Solutions to fit = those listed in solutions.csv.
     upstream = pd.read_csv(SOLUTIONS_CSV)

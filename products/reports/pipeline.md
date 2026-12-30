@@ -11,7 +11,7 @@
 | FracCrossMatch | 98.58 |
 | RASky | 187 |
 | DecSky | +3 |
-| ReductionDate | 28 December 2026 |
+| ReductionDate | 30 December 2026 |
 | NumObsRows | 8,078,546 |
 | NumNoProvID | 114,744 |
 | NumRubin | 300,992 |
@@ -31,23 +31,23 @@
 | NumMOIObs | 2,377,612 |
 | NumFigures | 1,337 |
 | NumLitOnly | 300 |
-| NumMICs | 861 |
-| NumSols | 1,250 |
-| NumSolOne | 543 |
-| NumSolTwo | 252 |
-| NumSolThree | 61 |
+| NumMICs | 854 |
+| NumSols | 1,229 |
+| NumSolOne | 549 |
+| NumSolTwo | 240 |
+| NumSolThree | 60 |
 | NumSolFour | 5 |
 | NumSolFive | 0 |
 | NumTaxCol | 219 |
 | NumTaxClass | 195 |
 | NumGreenstreet | 56 |
-| NumGreenstreetSols | 107 |
+| NumGreenstreetSols | 106 |
 | NumSBDB | 23 |
 | NumSBDBSols | 33 |
 | NumLit | 79 |
-| NumNoLit | 782 |
-| NumOrbClass | 861 |
-| NumMBA | 812 |
+| NumNoLit | 775 |
+| NumOrbClass | 854 |
+| NumMBA | 805 |
 | FracMBA | 94.3 |
 | NumOMB | 26 |
 | NumIMB | 11 |

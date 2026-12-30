@@ -1,6 +1,10 @@
 # MVROC release
 
-The latest catalogue release is [`releases/mvroc_20261228.csv`](releases/mvroc_20261228.csv), also reached as [`mvroc_latest.csv`](mvroc_latest.csv). This file summarises the reduction of 28 December 2026.
+The latest catalogue release is [`releases/mvroc_20261230.csv`](releases/mvroc_20261230.csv), also reached as [`mvroc_latest.csv`](mvroc_latest.csv). This file summarises the reduction of 30 December 2026.
+
+![Sky density of the Rubin observations and the MVROC asteroids](gallery/vro-observations-hexbin.png)
+
+Sky density of the Rubin observations submitted to the MPC. White points are the MVROC asteroids, at the mean position of their measurements.
 
 ## Yields
 
@@ -13,41 +17,111 @@ MOI is the sample of asteroids with at least 100 observations. MIC is the MVROC 
 | Distinct MPC objects | 298,003 |
 | MOI Rubin designations (at least 100 observations) | 9,476 |
 | MOI observations | 2,377,612 |
-| MIC asteroids (visual selection) | 861 |
-| Rotation solutions | 1,250 |
+| MIC asteroids (visual selection) | 854 |
+| Rotation solutions | 1,229 |
 | MIC with a Greenstreet flag | 56 |
 | MIC with an SBDB flag | 23 |
 | MIC with either literature flag | 79 |
-| MIC without a literature flag | 782 |
+| MIC without a literature flag | 775 |
 
-The catalogue table has 1,250 rows, one per rotation solution, covering the 861 MIC asteroids. Of the 1,250 solutions, 219 have the colours required for taxonomy, and 195 of those receive a letter class.
+The catalogue table has 1,229 rows, one per rotation solution, covering the 854 MIC asteroids. Of the 1,229 solutions, 219 have the colours required for taxonomy, and 195 of those receive a letter class.
 
 ## Sample
 
-The current release contains 1,250 solutions of 861 asteroids and 182 columns. The measurements run from 2025-04-22 to 2026-04-10. Each asteroid has between 100 and 769 measurements (median 337). The sample contains 287,926 measurements in all. 506 asteroids are numbered. An orbit and a rotation period are filled for every asteroid. `H_r` is filled for 861 asteroids. `g-r` is filled for 1,249 solutions. A taxonomic class other than `no data` is filled for 219 solutions.
+The current release contains 1,229 solutions of 854 asteroids and 182 columns. The measurements run from 2025-04-22 to 2026-04-10. Each asteroid has between 100 and 769 measurements (median 338). The sample contains 285,983 measurements in all. 503 asteroids are numbered. An orbit and a rotation period are filled for every asteroid. `H_r` is filled for 854 asteroids. `g-r` is filled for 1,228 solutions. A taxonomic class other than `no data` is filled for 212 solutions.
 
 The mean in each band is the average number of measurements among asteroids with at least one measurement in that band. The last row is the mean of `n_obs`.
 
 | Band | Asteroids with observations | Mean observations per asteroid |
 |---|---:|---:|
-| u | 361 | 36.8 |
-| g | 860 | 92.3 |
-| r | 861 | 124.2 |
-| i | 859 | 90.7 |
-| z | 169 | 53.8 |
-| y | 89 | 15.0 |
-| all | 861 | 334.4 |
+| u | 359 | 36.8 |
+| g | 853 | 92.3 |
+| r | 854 | 124.4 |
+| i | 853 | 90.8 |
+| z | 167 | 54.0 |
+| y | 88 | 14.8 |
+| all | 854 | 334.9 |
 
 | Quantity | Minimum | Median | Maximum |
 |---|---:|---:|---:|
-| Measurements | 100 | 337 | 769 |
+| Measurements | 100 | 338 | 769 |
 | Observation span [d] | 0.158 | 9.04 | 234.3 |
-| Semimajor axis [au] | 1.26 | 2.70 | 76.53 |
+| Semimajor axis [au] | 1.26 | 2.71 | 76.53 |
 | Eccentricity | 0.006 | 0.130 | 0.516 |
-| Inclination [deg] | 0.73 | 8.13 | 33.01 |
+| Inclination [deg] | 0.82 | 8.11 | 33.01 |
 | $H_r$ [mag] | 6.34 | 17.52 | 24.08 |
-| Rotation period [h] | 0.213 | 4.92 | 44.11 |
+| Rotation period [h] | 0.213 | 4.94 | 44.11 |
 
-543 asteroids have one solution, 252 have two, 61 have three and 5 have four.
+549 asteroids have one solution, 240 have two, 60 have three and 5 have four.
+
+## Graphic summary
+
+![Sky density of the Rubin observations. White points are the MVROC asteroids, at the mean position of their measurements.](gallery/vro-observations-hexbin.png)
+
+Sky density of the Rubin observations. White points are the MVROC asteroids, at the mean position of their measurements.
+
+![Number of asteroids with at least N observations.](gallery/cummulative-distribution-observations.png)
+
+Number of asteroids with at least N observations.
+
+![Orbital classes of all matched objects, the MOI and the MIC.](gallery/orbital_distribution.png)
+
+Orbital classes of all matched objects, the MOI and the MIC.
+
+![Catalogue periods against Greenstreet et al., Vavilov et al. and SBDB.](gallery/mvroc_vs_literature_periods.png)
+
+Catalogue periods against Greenstreet et al., Vavilov et al. and SBDB.
+
+![Taxonomy plane of the MIC asteroids with one letter class.](gallery/mic_taxonomies.png)
+
+Taxonomy plane of the MIC asteroids with one letter class.
+
+![Rotation period against estimated diameter, with the cohesion curves of Vavilov et al. (2026).](gallery/period_vs_diameter.png)
+
+Rotation period against estimated diameter, with the cohesion curves of Vavilov et al. (2026).
+
+![Sample properties of the MIC asteroids.](gallery/nb_sample.png)
+
+Sample properties of the MIC asteroids.
+
+![Rotation periods and fitted amplitudes.](gallery/nb_rotation.png)
+
+Rotation periods and fitted amplitudes.
+
+![Rotation period against mean absolute magnitude in each band.](gallery/nb_rotper_vs_H.png)
+
+Rotation period against mean absolute magnitude in each band.
+
+![Folded light curves of selected solutions.](gallery/nb_lightcurves.png)
+
+Folded light curves of selected solutions.
+
+![Shape-model fits of the retained solutions.](gallery/nb_shapes.png)
+
+Shape-model fits of the retained solutions.
+
+![Mean absolute magnitudes by filter.](gallery/nb_bands.png)
+
+Mean absolute magnitudes by filter.
+
+![Colour distributions of the MIC solutions.](gallery/nb_colors.png)
+
+Colour distributions of the MIC solutions.
+
+![Reflectance spectra of the colour classes.](gallery/nb_spectra.png)
+
+Reflectance spectra of the colour classes.
+
+![Taxonomic class against semimajor axis.](gallery/nb_taxonomy_a.png)
+
+Taxonomic class against semimajor axis.
+
+![Orbital distribution of the MIC and the librating asteroids.](gallery/nb_orbits.png)
+
+Orbital distribution of the MIC and the librating asteroids.
+
+![Catalogue team.](gallery/Medellin-VROC-team.webp)
+
+Catalogue team.
 
 Column meanings are in [`README.md`](README.md).

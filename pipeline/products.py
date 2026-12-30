@@ -126,6 +126,44 @@ UPSTREAM_FILES = [
     mv.OBSERVATIONS_PARQUET,
     GALLAPP_MULTI,
 ]
+SKY_FIGURE = "gallery/vro-observations-hexbin.png"
+GALLERY_FIGURES = [
+    (
+        "vro-observations-hexbin.png",
+        "Sky density of the Rubin observations. White points are the MVROC asteroids, at the mean position of their measurements.",
+    ),
+    (
+        "cummulative-distribution-observations.png",
+        "Number of asteroids with at least N observations.",
+    ),
+    (
+        "orbital_distribution.png",
+        "Orbital classes of all matched objects, the MOI and the MIC.",
+    ),
+    (
+        "mvroc_vs_literature_periods.png",
+        "Catalogue periods against Greenstreet et al., Vavilov et al. and SBDB.",
+    ),
+    (
+        "mic_taxonomies.png",
+        "Taxonomy plane of the MIC asteroids with one letter class.",
+    ),
+    (
+        "period_vs_diameter.png",
+        "Rotation period against estimated diameter, with the cohesion curves of Vavilov et al. (2026).",
+    ),
+    ("nb_sample.png", "Sample properties of the MIC asteroids."),
+    ("nb_rotation.png", "Rotation periods and fitted amplitudes."),
+    ("nb_rotper_vs_H.png", "Rotation period against mean absolute magnitude in each band."),
+    ("nb_lightcurves.png", "Folded light curves of selected solutions."),
+    ("nb_shapes.png", "Shape-model fits of the retained solutions."),
+    ("nb_bands.png", "Mean absolute magnitudes by filter."),
+    ("nb_colors.png", "Colour distributions of the MIC solutions."),
+    ("nb_spectra.png", "Reflectance spectra of the colour classes."),
+    ("nb_taxonomy_a.png", "Taxonomic class against semimajor axis."),
+    ("nb_orbits.png", "Orbital distribution of the MIC and the librating asteroids."),
+    ("Medellin-VROC-team.webp", "Catalogue team."),
+]
 RELEASE_TABLE = [
     ("Observation rows", "NumObsRows"),
     ("Rubin designations matched to the MPC", "NumRubin"),
@@ -1657,6 +1695,80 @@ def tex_int(value):
     return f"{int(value):,}\\xspace"
 
 
+def tex_month(value):
+    """Format a timestamp as 'Month~Year' for a LaTeX macro.
+
+    Parameters
+    ----------
+    value : datetime-like
+        Date to format.
+
+    Returns
+    -------
+    str
+        Month and year with \\xspace, or an empty macro when undefined.
+
+    Examples
+    --------
+    >>> tex_month(pd.Timestamp("2026-10-07"))
+    'October~2026\\\\xspace'
+    """
+    stamp = pd.to_datetime(value, errors="coerce")
+    if pd.isna(stamp):
+        return "\\xspace"
+    return f"{stamp.strftime('%B')}~{stamp.year}\\xspace"
+
+
+def observation_dates(path=None):
+    """Latest observation epoch and latest report date of the input table.
+
+    The parquet row-group statistics are read first, so the large
+    observation table does not have to be loaded; the columns are read
+    only when the statistics are missing.
+
+    Parameters
+    ----------
+    path : str, optional
+        Observation parquet (default mv.OBSERVATIONS_PARQUET).
+
+    Returns
+    -------
+    tuple of pandas.Timestamp
+        (latest obstime, latest created_at).
+
+    Examples
+    --------
+    >>> observation_dates()
+    (Timestamp('2026-07-14 08:51:09.700000'), Timestamp('2026-10-07 08:02:40.881406'))
+    """
+    import pyarrow.parquet as pq
+
+    path = path or mv.OBSERVATIONS_PARQUET
+    latest = {}
+    try:
+        handle = pq.ParquetFile(path)
+        names = handle.schema_arrow.names
+        meta = handle.metadata
+        for column in ("obstime", "created_at"):
+            index = names.index(column)
+            values = []
+            for group in range(meta.num_row_groups):
+                stats = meta.row_group(group).column(index).statistics
+                if stats is not None and stats.has_min_max:
+                    values.append(pd.to_datetime(stats.max, errors="coerce"))
+            values = [item for item in values if not pd.isna(item)]
+            if values:
+                latest[column] = max(values)
+    except Exception:
+        latest = {}
+    missing = [c for c in ("obstime", "created_at") if c not in latest]
+    if missing:
+        table = pd.read_parquet(path, columns=missing)
+        for column in missing:
+            latest[column] = pd.to_datetime(table[column], errors="coerce").max()
+    return latest["obstime"], latest["created_at"]
+
+
 def gallapp_table(path):
     """Read the folding-figure classification sidecar.
 
@@ -1800,6 +1912,7 @@ def pipeline_counts(photometry):
     dec_text = f"{dec_sky:+d}"
 
     today = datetime.date.today()
+    last_obstime, last_report = observation_dates()
     matched_rows = int(
         (~missing_provid & provid.isin(set(crossmatches["provid_vro"].astype(str)))).sum()
     )
@@ -1815,6 +1928,8 @@ def pipeline_counts(photometry):
         "RASky": str(ra_sky),
         "DecSky": dec_text,
         "ReductionDate": f"{today.day}~{today.strftime('%B')}~{today.year}\\xspace",
+        "ObsReportDate": tex_month(last_report),
+        "ObsLastDate": tex_month(last_obstime),
         "NumObsRows": tex_int(len(obs)),
         "NumNoProvID": tex_int(int(missing_provid.sum())),
         "NumRubin": tex_int(len(crossmatches)),
@@ -2099,7 +2214,8 @@ def fast_rotator_table(catalogue):
         r"FR when the required cohesion is at most $1$~kPa, SFR when it is larger "
         r"and at most $10$~kPa, and UFR when it is larger than $10$~kPa. A dash "
         r"means that the quantity is not available, or that the asteroid has no "
-        r"period in the literature sources."
+        r"period in the literature sources. Based on the VRO observations "
+        r"reported through \ObsReportDate."
     )
     lines = [
         r"\begingroup",
@@ -2113,7 +2229,7 @@ def fast_rotator_table(catalogue):
         header,
         r"\midrule",
         r"\endfirsthead",
-        r"\multicolumn{11}{l}{Table~\ref{tab:fastrot} continued} \\",
+        r"\multicolumn{11}{l}{\autoref{tab:fastrot} continued} \\",
         r"\toprule",
         header,
         r"\midrule",
@@ -2503,11 +2619,50 @@ def sample_lines(release_path):
     return lines
 
 
+def gallery_summary_lines():
+    """Markdown for the sky map and the gallery figures of the release.
+
+    Returns
+    -------
+    list of str
+        Lines of the Graphic summary section. The sky map is always
+        linked from gallery/, even when another gallery figure is missing.
+    """
+    lines = [
+        f"![Sky density of the Rubin observations and the MVROC asteroids]({SKY_FIGURE})",
+        "",
+        "Sky density of the Rubin observations submitted to the MPC. "
+        "White points are the MVROC asteroids, at the mean position of their measurements.",
+        "",
+        "## Graphic summary",
+        "",
+    ]
+    listed = set()
+    for name, caption in GALLERY_FIGURES:
+        path = os.path.join(GALLERY_DIR, name)
+        listed.add(name)
+        if name != os.path.basename(SKY_FIGURE) and not os.path.isfile(path):
+            continue
+        lines.extend([f"![{caption}](gallery/{name})", "", caption, ""])
+    extras = []
+    if os.path.isdir(GALLERY_DIR):
+        for name in sorted(os.listdir(GALLERY_DIR)):
+            if name in listed:
+                continue
+            if os.path.splitext(name)[1].lower() not in {".png", ".webp", ".jpg", ".jpeg"}:
+                continue
+            extras.append(name)
+    for name in extras:
+        lines.extend([f"![{name}](gallery/{name})", "", name, ""])
+    return lines
+
+
 def write_release_md(release_path, counts):
     """Write the public summary of the latest catalogue release.
 
     The yield table follows the catalogue paper. The Sample section
-    holds the catalogue statistics of this release. README.md stays a
+    holds the catalogue statistics of this release. The sky map and the
+    gallery figures are linked from gallery/. README.md stays a
     static column guide and does not repeat these counts.
 
     Parameters
@@ -2536,6 +2691,10 @@ def write_release_md(release_path, counts):
         f"also reached as [`mvroc_latest.csv`](mvroc_latest.csv). "
         f"This file summarises the reduction of {reduction_date}.",
         "",
+    ]
+    lines.extend(gallery_summary_lines()[:4])
+    lines.extend(
+        [
         "## Yields",
         "",
         "MOI is the sample of asteroids with at least 100 observations. "
@@ -2545,7 +2704,8 @@ def write_release_md(release_path, counts):
         "",
         "| Quantity | N |",
         "|---|---:|",
-    ]
+        ]
+    )
     for label, macro in RELEASE_TABLE:
         lines.append(f"| {label} | {counts[macro]} |")
     lines.extend(
@@ -2559,6 +2719,7 @@ def write_release_md(release_path, counts):
         ]
     )
     lines.extend(sample_lines(release_path))
+    lines.extend(gallery_summary_lines()[4:])
     lines.extend(
         [
             "Column meanings are in [`README.md`](README.md).",
@@ -2759,7 +2920,7 @@ def mvroc_products():
     ../products/mvroc_latest.csv
         Symbolic link to the latest dated release.
     ../products/RELEASE.md
-        Yields of the latest release, in the form of the paper table.
+        Yields of the latest release, the sky map and the gallery figures.
     ../products/mvroc_quickstart.ipynb
         Notebook that reads mvroc_latest.csv.
     outputs/products/products.log
