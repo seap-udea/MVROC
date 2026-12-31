@@ -7,7 +7,7 @@
 [![GitHub](https://img.shields.io/badge/GitHub-seap--udea%2FMVROC-181717.svg?logo=github)](https://github.com/seap-udea/MVROC)
 
 <center>
-<img src="products/gallery/period_vs_diameter.png" alt="Rotation period against estimated diameter" width="50%">
+<img src="products/gallery/period_vs_diameter.png" alt="Rotation period against estimated diameter" width="75%">
 </center>
 
 The **Medellín Vera Rubin Observatory Catalogue (MVROC)** is a catalogue of photometric and dynamical properties of Solar System small bodies, measured in the Vera C. Rubin Observatory (VRO) public observations reported to the Minor Planet Center. The catalogue contains more than 140 properties of the objects (asteroids, Centaurs, TNOs, and other Solar System small bodies) that can be determined from the photometric and dynamical data.
@@ -15,6 +15,8 @@ The **Medellín Vera Rubin Observatory Catalogue (MVROC)** is a catalogue of pho
 The complete, up-to-date public catalogue is available in [`products/mvroc_latest.csv`](products/mvroc_latest.csv). A detailed description of each column can be found in [`products/README.md`](products/README.md). For a basic script that explains how to use the catalogue and generate useful derived products, see [`products/mvroc_quickstart.ipynb`](products/mvroc_quickstart.ipynb).
 
 To produce the catalogue, the **MVROC pipeline** was designed and developed. It is run periodically on the new data published by the [Asteroid Institute](https://b612.ai/rubin-mpc-downloads/). All of the pipeline code and its documentation are publicly available in this repository for reproducibility.
+
+*The diagram openning this notebook shows the rotation period against estimated diameter for the MIC, equal-cohesion curves. Rapid, fast, super-fast and ultra-fast rotators sit below the classical spin barrier near 2.2 h.*
 
 ## Manuscript and citation
 
