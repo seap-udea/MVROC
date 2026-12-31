@@ -85,7 +85,7 @@ Pipeline scripts run with cwd = `pipeline/` and write `outputs/`. Those stage ta
 
 ## Catalogue
 
-The current release is [`products/releases/mvroc_20261230.csv`](products/releases/mvroc_20261230.csv), also reached as [`products/mvroc_latest.csv`](products/mvroc_latest.csv). The reduction date is 30 December 2026. The catalogue table has 1,230 rows, one per rotation solution, covering 855 MIC asteroids.
+The current catalogue is [`products/mvroc_latest.csv`](products/mvroc_latest.csv). The reduction date is 31 December 2026. The catalogue table has 1,230 rows, one per rotation solution, covering 855 MIC asteroids.
 
 | Quantity | N |
 |---|---:|
