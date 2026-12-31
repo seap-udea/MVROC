@@ -15,7 +15,8 @@ Reads the catalogue and the classification figures already written by the
 pipeline. Writes the public products under ../products/: the orbital-class
 histogram in gallery/, the LaTeX reports and their markdown versions in
 reports/, the folding and solution figures used for public classification,
-the literature-period figure against Greenstreet et al., Vavilov et al.
+the retained folding tables in figures/solutions_data/, the
+literature-period figure against Greenstreet et al., Vavilov et al.
 and SBDB, the taxonomy overview, the period-diameter figure with the
 cohesion curves of Vavilov et al. (2026), a dated catalogue release,
 mvroc_latest.csv,
@@ -111,8 +112,10 @@ DYNAMICS_MOIS_CSV = "outputs/dynamics/dynamics_mois.csv"
 DYNAMICS_MICS_CSV = "outputs/dynamics/dynamics_mics.csv"
 FOLDING_FIGURES = "outputs/foldings/foldings_figures"
 SOLUTION_FIGURES = "outputs/solutions/solutions_figures"
+SOLUTION_DATA = "outputs/solutions/solutions_data"
 PUBLIC_FOLDING_FIGURES = f"{FIGURES_DIR}/folding_figures"
 PUBLIC_SOLUTION_FIGURES = f"{FIGURES_DIR}/solution_figures"
+PUBLIC_SOLUTION_DATA = f"{FIGURES_DIR}/solutions_data"
 UPSTREAM_FILES = [
     MVROC_CSV,
     mc.CLASSIFICATION_CSV,
@@ -183,7 +186,7 @@ RELEASE_TABLE = [
     ("MIC with either literature flag", "NumLit"),
     ("MIC without a literature flag", "NumNoLit"),
 ]
-UPSTREAM_DIRS = [FOLDING_FIGURES, SOLUTION_FIGURES]
+UPSTREAM_DIRS = [FOLDING_FIGURES, SOLUTION_FIGURES, SOLUTION_DATA]
 
 # ---------------------------------------------------------------------------
 # Orbital-class histogram
@@ -3009,6 +3012,8 @@ def mvroc_products():
         Folding figures and their gallapp classification files.
     outputs/solutions/solutions_figures/
         Solution figures and their gallapp classification files.
+    outputs/solutions/solutions_data/
+        Folding tables of the retained solution panels.
     outputs/solutions/solutions.csv, outputs/taxonomies/taxonomies.csv
         Solutions and taxonomic classes counted in the pipeline report.
     outputs/crossmatches/crossmatches.csv, outputs/states/states.parquet
@@ -3043,6 +3048,8 @@ def mvroc_products():
         Public copy of the folding figures.
     ../products/figures/solution_figures/
         Public copy of the solution figures.
+    ../products/figures/solutions_data/
+        Public copy of the retained folding tables.
     ../products/releases/mvroc_YYYYMMDD.csv
         Catalogue release dated with the day of this run.
     ../products/mvroc_latest.csv
@@ -3117,8 +3124,11 @@ def mvroc_products():
     n_folding = copy_figure_dir(FOLDING_FIGURES, PUBLIC_FOLDING_FIGURES)
     print("Copying solution figures ...")
     n_solution = copy_figure_dir(SOLUTION_FIGURES, PUBLIC_SOLUTION_FIGURES)
+    print("Copying solution data ...")
+    n_solution_data = copy_figure_dir(SOLUTION_DATA, PUBLIC_SOLUTION_DATA)
     print(f"Folding figures: {n_folding} -> {PUBLIC_FOLDING_FIGURES}")
     print(f"Solution figures: {n_solution} -> {PUBLIC_SOLUTION_FIGURES}")
+    print(f"Solution data: {n_solution_data} -> {PUBLIC_SOLUTION_DATA}")
 
     # --> Dated catalogue release and the link to the latest file.
     for stale in STALE_PRODUCTS:

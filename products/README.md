@@ -2,7 +2,7 @@
 
 This folder holds the public products of the pipeline. The latest catalogue is [`mvroc_latest.csv`](mvroc_latest.csv). Each row is one retained rotation solution. An asteroid can contribute more than one row when more than one period folds the data well. A missing value is NaN.
 
-The dated releases stay in [`releases/`](releases/). The counts of the latest release are in [`RELEASE.md`](RELEASE.md). [`mvroc_quickstart.ipynb`](mvroc_quickstart.ipynb) reads `mvroc_latest.csv`. Figures for the README and the paper live in [`gallery/`](gallery/). The LaTeX reports and their markdown versions live in [`reports/`](reports/). Folding figures and solution figures used for public classification live in [`figures/`](figures/).
+The dated releases stay in [`releases/`](releases/). The counts of the latest release are in [`RELEASE.md`](RELEASE.md). [`mvroc_quickstart.ipynb`](mvroc_quickstart.ipynb) reads `mvroc_latest.csv`. Figures for the README and the paper live in [`gallery/`](gallery/). The LaTeX reports and their markdown versions live in [`reports/`](reports/). Folding figures, solution figures and the retained folding tables live in [`figures/`](figures/).
 
 ## Columns
 
@@ -306,6 +306,7 @@ print(mvroc["provid"].nunique(), "asteroids")
 | `gallery/Medellin-VROC-team.webp` | Catalogue team |
 | `figures/folding_figures/` | Folding figures for public classification |
 | `figures/solution_figures/` | Solution figures for public classification |
+| `figures/solutions_data/` | Folding tables of the retained solution panels |
 
 -----
 [MVROC Team](https://github.com/seap-udea/MVROC) (2026-present)

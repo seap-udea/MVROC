@@ -203,7 +203,7 @@ file named `photometry.*`.
 | 14 | `sizes` | `outputs/shapefits/shapefits.csv`, `outputs/taxonomies/taxonomies.csv`, `inputs/taxclass-albedos.csv` + photometry | `outputs/sizes/sizes.csv`, `sizes.log` |
 | 15 | `dynamics` | `outputs/mois/mois.parquet` or `outputs/mics/mics.csv`, `outputs/orbits/orbits.csv`, JPL Horizons (planets) | `outputs/dynamics/dynamics_mois.csv` or `dynamics_mics.csv`, `libration_states_<sample>/<resonance>.csv`, `dynamics_figures/*_dynamics.webp`, `dynamics.log` |
 | 16 | `mvroc` | `outputs/solutions/solutions.csv`, `outputs/remics/remics.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/shapefits/shapefits.csv`, `outputs/sizes/sizes.csv`, `outputs/mics/mics.csv`, `outputs/periodograms/periodograms.csv`, `outputs/orbits/orbits.csv`, `outputs/classification/classification.csv`, `outputs/crossmatches/crossmatches.csv`, `outputs/legacy/legacy.csv`, photometry | `outputs/mvroc/mvroc.csv`, `mvroc.log` |
-| 17 | `products` | `outputs/mvroc/mvroc.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/classification/classification.csv`, `outputs/orbits/orbits.csv`, `outputs/mois/mois.parquet`, `outputs/mics/mics.csv`, `outputs/dynamics/dynamics_mois.csv`, `outputs/dynamics/dynamics_mics.csv`, `outputs/foldings/foldings_figures/`, `outputs/solutions/solutions_figures/` | `../products/gallery/orbital_distribution.png`, `../products/gallery/mvroc_vs_literature_periods.png`, `../products/reports/tab_pipeline.tex`, `../products/reports/pipeline.md`, `../products/reports/tab_fastrotators.tex`, `../products/reports/fastrotators.md`, `../products/figures/folding_figures/`, `../products/figures/solution_figures/`, `../products/releases/mvroc_YYYYMMDD.csv`, `../products/mvroc_latest.csv`, `../products/mvroc_quickstart.ipynb`, `outputs/products/products.log` |
+| 17 | `products` | `outputs/mvroc/mvroc.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/classification/classification.csv`, `outputs/orbits/orbits.csv`, `outputs/mois/mois.parquet`, `outputs/mics/mics.csv`, `outputs/dynamics/dynamics_mois.csv`, `outputs/dynamics/dynamics_mics.csv`, `outputs/foldings/foldings_figures/`, `outputs/solutions/solutions_figures/`, `outputs/solutions/solutions_data/` | `../products/gallery/orbital_distribution.png`, `../products/gallery/mvroc_vs_literature_periods.png`, `../products/reports/tab_pipeline.tex`, `../products/reports/pipeline.md`, `../products/reports/tab_fastrotators.tex`, `../products/reports/fastrotators.md`, `../products/figures/folding_figures/`, `../products/figures/solution_figures/`, `../products/figures/solutions_data/`, `../products/releases/mvroc_YYYYMMDD.csv`, `../products/mvroc_latest.csv`, `../products/mvroc_quickstart.ipynb`, `outputs/products/products.log` |
 
 `crossmatches`, `orbits`, `classification`, `states`, `mois`, `legacy` and `mics` have drivers.
 Column schemas still apply (Appendix A).
@@ -405,6 +405,7 @@ classification figures and writes the public products:
 - `../products/reports/tab_fastrotators.tex` and `../products/reports/fastrotators.md` (fast-rotator table)
 - `../products/figures/folding_figures/` (copy of `outputs/foldings/foldings_figures/`)
 - `../products/figures/solution_figures/` (copy of `outputs/solutions/solutions_figures/`)
+- `../products/figures/solutions_data/` (copy of `outputs/solutions/solutions_data/`)
 - `../products/releases/mvroc_YYYYMMDD.csv` (catalogue release of that day)
 - `../products/mvroc_latest.csv` (symbolic link to the latest release)
 - `../products/RELEASE.md` (yields of the latest release)
@@ -1363,6 +1364,7 @@ repository root.
 | `products/reports/fastrotators.md` | Markdown version of `tab_fastrotators.tex` |
 | `products/figures/folding_figures/` | Folding figures and gallapp class files for public classification |
 | `products/figures/solution_figures/` | Solution figures and gallapp class files for public classification |
+| `products/figures/solutions_data/` | Folding tables of the retained solution panels |
 | `products/releases/mvroc_YYYYMMDD.csv` | Catalogue release named with the products date |
 | `products/mvroc_latest.csv` | Symbolic link to the latest dated release |
 | `products/RELEASE.md` | Yields of the latest release, rewritten by `products.py` |
