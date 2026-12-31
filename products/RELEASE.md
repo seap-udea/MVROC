@@ -17,30 +17,30 @@ MOI is the sample of asteroids with at least 100 observations. MIC is the MVROC 
 | Distinct MPC objects | 298,003 |
 | MOI Rubin designations (at least 100 observations) | 9,476 |
 | MOI observations | 2,377,612 |
-| MIC asteroids (visual selection) | 854 |
-| Rotation solutions | 1,229 |
+| MIC asteroids (visual selection) | 855 |
+| Rotation solutions | 1,230 |
 | MIC with a Greenstreet flag | 56 |
 | MIC with an SBDB flag | 23 |
 | MIC with either literature flag | 79 |
-| MIC without a literature flag | 775 |
+| MIC without a literature flag | 776 |
 
-The catalogue table has 1,229 rows, one per rotation solution, covering the 854 MIC asteroids. Of the 1,229 solutions, 219 have the colours required for taxonomy, and 195 of those receive a letter class.
+The catalogue table has 1,230 rows, one per rotation solution, covering the 855 MIC asteroids. Of the 1,230 solutions, 220 have the colours required for taxonomy, and 196 of those receive a letter class.
 
 ## Sample
 
-The current release contains 1,229 solutions of 854 asteroids and 182 columns. The measurements run from 2025-04-22 to 2026-04-10. Each asteroid has between 100 and 769 measurements (median 338). The sample contains 285,983 measurements in all. 503 asteroids are numbered. An orbit and a rotation period are filled for every asteroid. `H_r` is filled for 854 asteroids. `g-r` is filled for 1,228 solutions. A taxonomic class other than `no data` is filled for 212 solutions.
+The current release contains 1,230 solutions of 855 asteroids and 183 columns. The measurements run from 2025-04-22 to 2026-04-10. Each asteroid has between 100 and 769 measurements (median 338). The sample contains 286,336 measurements in all. 504 asteroids are numbered. An orbit and a rotation period are filled for every asteroid. `H_r` is filled for 855 asteroids. `g-r` is filled for 1,229 solutions. A taxonomic class other than `no data` is filled for 213 solutions.
 
 The mean in each band is the average number of measurements among asteroids with at least one measurement in that band. The last row is the mean of `n_obs`.
 
 | Band | Asteroids with observations | Mean observations per asteroid |
 |---|---:|---:|
-| u | 359 | 36.8 |
-| g | 853 | 92.3 |
-| r | 854 | 124.4 |
-| i | 853 | 90.8 |
-| z | 167 | 54.0 |
-| y | 88 | 14.8 |
-| all | 854 | 334.9 |
+| u | 360 | 36.8 |
+| g | 854 | 92.3 |
+| r | 855 | 124.3 |
+| i | 854 | 90.8 |
+| z | 168 | 54.0 |
+| y | 89 | 15.0 |
+| all | 855 | 334.9 |
 
 | Quantity | Minimum | Median | Maximum |
 |---|---:|---:|---:|
@@ -48,11 +48,11 @@ The mean in each band is the average number of measurements among asteroids with
 | Observation span [d] | 0.158 | 9.04 | 234.3 |
 | Semimajor axis [au] | 1.26 | 2.71 | 76.53 |
 | Eccentricity | 0.006 | 0.130 | 0.516 |
-| Inclination [deg] | 0.82 | 8.11 | 33.01 |
+| Inclination [deg] | 0.82 | 8.13 | 33.01 |
 | $H_r$ [mag] | 6.34 | 17.52 | 24.08 |
-| Rotation period [h] | 0.213 | 4.94 | 44.11 |
+| Rotation period [h] | 0.139 | 4.93 | 44.11 |
 
-549 asteroids have one solution, 240 have two, 60 have three and 5 have four.
+550 asteroids have one solution, 240 have two, 60 have three and 5 have four.
 
 ## Graphic summary
 
@@ -123,5 +123,45 @@ Orbital distribution of the MIC and the librating asteroids.
 ![Catalogue team.](gallery/Medellin-VROC-team.webp)
 
 Catalogue team.
+
+![2000_SA311_S1_shapefits.png](gallery/2000_SA311_S1_shapefits.png)
+
+2000_SA311_S1_shapefits.png
+
+![2000_SA311_S2_shapefits.png](gallery/2000_SA311_S2_shapefits.png)
+
+2000_SA311_S2_shapefits.png
+
+![2001_XL191_S1_shapefits.png](gallery/2001_XL191_S1_shapefits.png)
+
+2001_XL191_S1_shapefits.png
+
+![2014_HG583_S1_shapefits.png](gallery/2014_HG583_S1_shapefits.png)
+
+2014_HG583_S1_shapefits.png
+
+![2025_HK55_dynamics.png](gallery/2025_HK55_dynamics.png)
+
+2025_HK55_dynamics.png
+
+![2025_HY58_dynamics.png](gallery/2025_HY58_dynamics.png)
+
+2025_HY58_dynamics.png
+
+![2025_MC81_dynamics.png](gallery/2025_MC81_dynamics.png)
+
+2025_MC81_dynamics.png
+
+![2025_MM66_dynamics.png](gallery/2025_MM66_dynamics.png)
+
+2025_MM66_dynamics.png
+
+![2025_MW47_dynamics.png](gallery/2025_MW47_dynamics.png)
+
+2025_MW47_dynamics.png
+
+![nb_rapid_rotators.png](gallery/nb_rapid_rotators.png)
+
+nb_rapid_rotators.png
 
 Column meanings are in [`README.md`](README.md).

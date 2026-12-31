@@ -23,8 +23,8 @@ One row per retained rotation solution. Object fields are repeated on every
 solution of that asteroid: identifiers, observation summary, mean absolute
 magnitude in each band, the orbit used, and the orbital class. The row then
 carries the photometric solution, the folding classes and the class band, the
-taxonomic result, the shape fits, the size estimate and the resonance
-state. Literature properties of the same asteroid are stored as sbdb_*
+taxonomic result, the shape fits, the size estimate, the rotation class
+rot_class, the estimated strength est_strength_pa and the resonance state. Literature properties of the same asteroid are stored as sbdb_*
 and g2026_*. The
 catalogue column Q is the aphelion. The remics quality score and use band
 are not copied to the catalogue.
@@ -452,7 +452,7 @@ def print_catalogue(rows):
     ...     "epoch_utc_end": "2025-01-02 00:00:00", "a": [2.7], "e": [0.1], "incl": [5.0],
     ...     "orbit_class": ["MBA"], "p_rot_h": [5.0],
     ...     "folding_classes": ["c.x."], "class_band": ["B"],
-    ...     "taxonomy_lsst": ["S"]})
+    ...     "taxonomy_lsst": ["S"], "rot_class": ["NR"]})
     >>> output = StringIO()
     >>> with redirect_stdout(output):
     ...     print_catalogue(rows)
@@ -475,7 +475,8 @@ def print_catalogue(rows):
         print(
             f"  solution {row['solution_id']}: "
             f"p_rot_h={row['p_rot_h']}  folding_classes={row['folding_classes']}  "
-            f"class_band={row['class_band']}  taxonomy={row['taxonomy_lsst']}"
+            f"class_band={row['class_band']}  taxonomy={row['taxonomy_lsst']}  "
+            f"rot_class={row['rot_class']}"
         )
 
 # ---------------------------------------------------------------------------

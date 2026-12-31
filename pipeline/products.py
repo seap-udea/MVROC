@@ -34,12 +34,14 @@ import time
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter
 
 import classification as cl
 import mvroc as mc
 import mvroc_common as mv
+import sizes as sz
 import taxonomies as tx
 
 # ---------------------------------------------------------------------------
@@ -91,9 +93,9 @@ COUNT_CONSTANTS = {
     "NumMOITrojans": "147\\xspace",
     "NumMOIHildas": "40\\xspace",
     "NumMICHildas": "3\\xspace",
-    "EccTrojans": "0.2",
-    "IncTrojans": "32",
-    "EccHildas": "0.33",
+    "EccTrojans": "0.204",
+    "IncTrojans": "31.6",
+    "EccHildas": "0.335",
 }
 NOTEBOOK_FILE = f"{PRODUCTS_DIR}/mvroc_quickstart.ipynb"
 RELEASE_MD = f"{PRODUCTS_DIR}/RELEASE.md"
@@ -142,7 +144,7 @@ GALLERY_FIGURES = [
     ),
     (
         "mvroc_vs_literature_periods.png",
-        "Catalogue periods against Greenstreet et al., Vavilov et al. and SBDB.",
+        "Catalogue periods against VRO literature, SBDB and the Asteroid Lightcurve Database.",
     ),
     (
         "mic_taxonomies.png",
@@ -447,20 +449,20 @@ def vavilov_period_pairs(catalogue):
     Parameters
     ----------
     catalogue : pandas.DataFrame
-        mvroc.csv, with p_rot_h, H_r and the designation columns.
+        mvroc.csv, with p_rot_h, D_km and the designation columns.
 
     Returns
     -------
     pandas.DataFrame
         One row per matched solution. Columns provid, solution_id,
-        p_rot_h, H_r, p_literature_h and literature_catalog.
+        p_rot_h, D_km, p_literature_h and literature_catalog.
 
     Examples
     --------
     >>> vavilov_period_pairs(pd.read_csv(MVROC_CSV)).provid.nunique() >= 1
     True
     """
-    columns = ["provid", "solution_id", "p_rot_h", "H_r", "p_literature_h", "literature_catalog"]
+    columns = ["provid", "solution_id", "p_rot_h", "D_km", "p_literature_h", "literature_catalog"]
     if not os.path.isfile(VAVILOV_CSV):
         raise SystemExit(f"Missing Vavilov table: {VAVILOV_CSV}")
     table = pd.read_csv(VAVILOV_CSV)
@@ -474,7 +476,7 @@ def vavilov_period_pairs(catalogue):
             continue
         for provid in index.get(key, []):
             part = catalogue.loc[
-                provids == provid, ["provid", "solution_id", "p_rot_h", "H_r"]
+                provids == provid, ["provid", "solution_id", "p_rot_h", "D_km"]
             ].copy()
             if part.empty:
                 continue
@@ -492,13 +494,13 @@ def literature_period_pairs(catalogue):
     Parameters
     ----------
     catalogue : pandas.DataFrame
-        mvroc.csv, with p_rot_h, H_r and the literature period columns.
+        mvroc.csv, with p_rot_h, D_km and the literature period columns.
 
     Returns
     -------
     pandas.DataFrame
         One row per solution and literature source. Columns provid,
-        solution_id, p_rot_h, p_literature_h, H_r and literature_catalog.
+        solution_id, p_rot_h, p_literature_h, D_km and literature_catalog.
 
     Examples
     --------
@@ -510,7 +512,7 @@ def literature_period_pairs(catalogue):
         ("g2026", "g2026_period_lsm_hr", "g2026_period_fourier_hr"),
         ("sbdb", "sbdb_rot_per", None),
     )
-    keep = ["provid", "solution_id", "p_rot_h", "H_r"]
+    keep = ["provid", "solution_id", "p_rot_h", "D_km"]
     for catalog, primary, fallback in sources:
         period = pd.to_numeric(catalogue[primary], errors="coerce")
         if fallback is not None:
@@ -529,7 +531,12 @@ def literature_period_pairs(catalogue):
 
 
 def literature_periods_plot(catalogue):
-    """Plot catalogue periods against Greenstreet et al., Vavilov et al. and SBDB.
+    """Plot catalogue periods against VRO literature and SBDB/ALD.
+
+    The SBDB and ALD periods of the MIC asteroids are the same, so they
+    share one series. Those points are drawn as circles. Greenstreet et al.
+    and Vavilov et al. are drawn in the same panel. Marker colour is the
+    nominal diameter in logarithmic bins.
 
     Parameters
     ----------
@@ -552,134 +559,133 @@ def literature_periods_plot(catalogue):
 
     x_all = pairs["p_literature_h"].to_numpy(dtype=float)
     y_all = pairs["p_rot_h"].to_numpy(dtype=float)
-    h_all = pd.to_numeric(pairs["H_r"], errors="coerce").to_numpy(dtype=float)
+    d_all = pd.to_numeric(pairs["D_km"], errors="coerce").to_numpy(dtype=float)
     lo = max(float(min(x_all.min(), y_all.min()) * 0.7), 0.1)
     hi = float(max(x_all.max(), y_all.max()) * 1.4)
     line = np.array([lo, hi])
-    panels = (
-        (
-            "Literature",
-            (
-                ("g2026", "D", "Greenstreet et al."),
-                ("vavilov", "^", "Vavilov et al."),
-            ),
-        ),
-        (
-            "SBDB",
-            (("sbdb", "s", "SBDB"),),
-        ),
+    series = (
+        ("g2026", "D", "Greenstreet et al."),
+        ("vavilov", "^", "Vavilov et al."),
+        ("sbdb", "o", "SBDB/ALD"),
     )
-    h_finite = h_all[np.isfinite(h_all)]
-    if len(h_finite) == 0:
-        h_vmin, h_vmax = 14.0, 20.0
-    else:
-        h_vmin = float(np.nanpercentile(h_finite, 5))
-        h_vmax = float(np.nanpercentile(h_finite, 95))
-        if h_vmax <= h_vmin:
-            h_vmax = h_vmin + 1.0
+    # Logarithmic diameter bins. The edges are half-decade or decade
+    # sizes, so a colour identifies a size class.
+    diameter_top = 10.0
+    finite_d = d_all[np.isfinite(d_all) & (d_all > 0)]
+    if len(finite_d):
+        diameter_top = max(10.0, float(np.ceil(finite_d.max())))
+    diameter_edges = np.array([0.15, 0.5, 1.0, 2.0, 5.0, 10.0, diameter_top])
+    diameter_colors = (
+        "#5b2c8d",
+        "#1f6feb",
+        "#00a3a1",
+        "#7cb342",
+        "#f4a300",
+        "#d62828",
+    )
+    diameter_cmap = ListedColormap(diameter_colors)
+    diameter_norm = BoundaryNorm(diameter_edges, ncolors=diameter_cmap.N, clip=True)
 
-    fig = plt.figure(figsize=(12.4, 6.4))
-    axes = [
-        fig.add_subplot(1, 2, 1),
-        fig.add_subplot(1, 2, 2),
-    ]
-    axes[1].sharex(axes[0])
-    axes[1].sharey(axes[0])
+    fig = plt.figure(figsize=(7.4, 6.6))
+    ax = fig.add_subplot(1, 1, 1)
+    n_obj = int(pairs["provid"].nunique())
+    n_sol = int(pairs.drop_duplicates(["provid", "solution_id"]).shape[0])
+    legend_handles = []
     scatters = []
-    for ax, (title, series) in zip(axes, panels):
-        panel = pairs[pairs["literature_catalog"].isin([item[0] for item in series])]
-        n_obj = int(panel["provid"].nunique()) if len(panel) else 0
-        n_sol = int(panel.drop_duplicates(["provid", "solution_id"]).shape[0]) if len(panel) else 0
-        legend_handles = []
-        for catalog, marker, label in series:
-            part = pairs[pairs["literature_catalog"] == catalog]
-            x = part["p_literature_h"].to_numpy(dtype=float)
-            y = part["p_rot_h"].to_numpy(dtype=float)
-            h = pd.to_numeric(part["H_r"], errors="coerce").to_numpy(dtype=float)
-            n_ref_obj = int(part["provid"].nunique()) if len(part) else 0
-            n_ref_sol = int(part.drop_duplicates(["provid", "solution_id"]).shape[0]) if len(part) else 0
-            for _, group in part.groupby("provid", sort=False):
-                if len(group) < 2:
-                    continue
-                ordered = group.sort_values("p_rot_h")
-                ax.plot(
-                    ordered["p_literature_h"].to_numpy(dtype=float),
-                    ordered["p_rot_h"].to_numpy(dtype=float),
-                    color="0.55",
-                    lw=0.8,
-                    alpha=0.45,
-                    zorder=2.5,
-                )
-            has_h = np.isfinite(h)
-            if np.any(has_h):
-                scatter = ax.scatter(
-                    x[has_h],
-                    y[has_h],
-                    s=46.0,
-                    c=h[has_h],
-                    cmap=plt.cm.viridis_r,
-                    vmin=h_vmin,
-                    vmax=h_vmax,
-                    marker=marker,
-                    zorder=3,
-                    edgecolors="0.15",
-                    linewidths=0.45,
-                    alpha=0.9,
-                )
-                scatters.append(scatter)
-            if np.any(~has_h):
-                ax.scatter(
-                    x[~has_h],
-                    y[~has_h],
-                    s=46.0,
-                    color="0.65",
-                    marker=marker,
-                    zorder=2.8,
-                    edgecolors="0.15",
-                    linewidths=0.45,
-                    alpha=0.85,
-                )
-            legend_handles.append(
-                Line2D(
-                    [0],
-                    [0],
-                    linestyle="none",
-                    marker=marker,
-                    markersize=6.5,
-                    markerfacecolor="0.45",
-                    markeredgecolor="0.15",
-                    markeredgewidth=0.45,
-                    label=f"{label} ({n_ref_obj} asteroids, {n_ref_sol} solutions)",
-                )
+    for catalog, marker, label in series:
+        part = pairs[pairs["literature_catalog"] == catalog]
+        x = part["p_literature_h"].to_numpy(dtype=float)
+        y = part["p_rot_h"].to_numpy(dtype=float)
+        d = pd.to_numeric(part["D_km"], errors="coerce").to_numpy(dtype=float)
+        n_ref_obj = int(part["provid"].nunique()) if len(part) else 0
+        n_ref_sol = int(part.drop_duplicates(["provid", "solution_id"]).shape[0]) if len(part) else 0
+        for _, group in part.groupby("provid", sort=False):
+            if len(group) < 2:
+                continue
+            ordered = group.sort_values("p_rot_h")
+            ax.plot(
+                ordered["p_literature_h"].to_numpy(dtype=float),
+                ordered["p_rot_h"].to_numpy(dtype=float),
+                color="0.55",
+                lw=0.8,
+                alpha=0.45,
+                zorder=2.5,
             )
-        ax.plot(line, line, color="0.45", lw=1.2, zorder=2)
-        ax.plot(line, 2.0 * line, color="C1", lw=1, ls="--", zorder=2)
-        ax.plot(line, 0.5 * line, color="C2", lw=1, ls="--", zorder=2)
-        legend_handles.extend(
-            [
-                Line2D([0], [0], color="0.45", lw=1.2, label="1:1"),
-                Line2D([0], [0], color="C1", lw=1, ls="--", label="2:1"),
-                Line2D([0], [0], color="C2", lw=1, ls="--", label="1:2"),
-            ]
+        has_d = np.isfinite(d) & (d > 0)
+        if np.any(has_d):
+            scatter = ax.scatter(
+                x[has_d],
+                y[has_d],
+                s=46.0,
+                c=d[has_d],
+                cmap=diameter_cmap,
+                norm=diameter_norm,
+                marker=marker,
+                zorder=3,
+                edgecolors="0.15",
+                linewidths=0.45,
+                alpha=0.9,
+            )
+            scatters.append(scatter)
+        if np.any(~has_d):
+            ax.scatter(
+                x[~has_d],
+                y[~has_d],
+                s=46.0,
+                color="0.65",
+                marker=marker,
+                zorder=2.8,
+                edgecolors="0.15",
+                linewidths=0.45,
+                alpha=0.85,
+            )
+        legend_handles.append(
+            Line2D(
+                [0],
+                [0],
+                linestyle="none",
+                marker=marker,
+                markersize=6.5,
+                markerfacecolor="0.45",
+                markeredgecolor="0.15",
+                markeredgewidth=0.45,
+                label=f"{label} ({n_ref_obj} asteroids, {n_ref_sol} solutions)",
+            )
         )
-        ax.set_xscale("log")
-        ax.set_yscale("log")
-        ax.set_xlim(lo, hi)
-        ax.set_ylim(lo, hi)
-        ax.set_xlabel(r"Literature $P_{\mathrm{rot}}$ [h]")
-        ax.grid(True, which="both", alpha=0.3)
-        ax.set_box_aspect(1)
-        ax.legend(handles=legend_handles, loc="upper left", frameon=True, fontsize=7.0)
-        ax.set_title(f"{title} ({n_obj} asteroids, {n_sol} solutions)")
-
-    axes[0].set_ylabel(r"MVROC folding solution $P_{\mathrm{rot}}$ [h]")
-    plt.setp(axes[1].get_yticklabels(), visible=False)
-    fig.subplots_adjust(left=0.08, right=0.90, top=0.90, bottom=0.12, wspace=0.06)
-    if scatters and np.any(np.isfinite(h_all)):
-        cax = fig.add_axes([0.92, 0.18, 0.015, 0.62])
-        cbar = fig.colorbar(scatters[0], cax=cax)
-        cbar.set_label(r"$H_r$ [mag]")
-    return save_png(fig, LITERATURE_PNG, skip_watermark=(axes[0],))
+    ax.plot(line, line, color="0.45", lw=1.2, zorder=2)
+    ax.plot(line, 2.0 * line, color="C1", lw=1, ls="--", zorder=2)
+    ax.plot(line, 0.5 * line, color="C2", lw=1, ls="--", zorder=2)
+    legend_handles.extend(
+        [
+            Line2D([0], [0], color="0.45", lw=1.2, label="1:1"),
+            Line2D([0], [0], color="C1", lw=1, ls="--", label="2:1"),
+            Line2D([0], [0], color="C2", lw=1, ls="--", label="1:2"),
+        ]
+    )
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(lo, hi)
+    ax.set_ylim(lo, hi)
+    ax.set_xlabel(r"Literature $P_{\mathrm{rot}}$ [h]")
+    ax.set_ylabel(r"MVROC folding solution $P_{\mathrm{rot}}$ [h]")
+    ax.grid(True, which="both", alpha=0.3)
+    ax.set_box_aspect(1)
+    ax.legend(handles=legend_handles, loc="upper left", frameon=True, fontsize=7.0)
+    ax.set_title(f"VRO Literature and SBDB/ALD ({n_obj} asteroids, {n_sol} solutions)")
+    fig.subplots_adjust(left=0.12, right=0.86, top=0.90, bottom=0.12)
+    if scatters and np.any(np.isfinite(d_all) & (d_all > 0)):
+        cax = fig.add_axes([0.88, 0.18, 0.025, 0.62])
+        cbar = fig.colorbar(
+            scatters[0],
+            cax=cax,
+            spacing="uniform",
+            ticks=diameter_edges,
+        )
+        cbar.set_label("Nominal diameter [km]")
+        cbar.ax.set_yticklabels(
+            ["0.15", "0.5", "1", "2", "5", "10", f"{diameter_top:.0f}"]
+        )
+    return save_png(fig, LITERATURE_PNG, skip_watermark=(ax,))
 
 
 # Cohesion curves of Vavilov et al. (2026), Figure 4. The disruption
@@ -935,30 +941,46 @@ def required_cohesion_pa(diameter_km, period_h):
     return (omega ** 2 - omega_g2) * RHO_COHESION * radius_m ** 2 / factor
 
 
-def spin_marker(period_h, cohesion_pa):
-    """Marker of one solution from its period and required cohesion.
+ROT_CLASS_MARKER = {
+    "NR": "square",
+    "RR": "pentagon",
+    "FR": "triangle",
+    "SFR": "diamond",
+    "UFR": "star",
+}
+
+
+def spin_marker(period_h, cohesion_pa, diameter_km=None):
+    """Marker of one solution from its rotation class.
 
     Parameters
     ----------
     period_h : float
         Rotation period in hours.
     cohesion_pa : float
-        Required cohesion in pascal.
+        Required cohesion in pascal. Kept for the call signature.
+    diameter_km : float or None
+        Nominal diameter in km. When it is missing, the marker is
+        recovered from the period and the required cohesion.
 
     Returns
     -------
     str
         square, pentagon, triangle, diamond or star.
     """
-    if cohesion_pa > TEN_KPA_COHESION:
-        return "star"
-    if cohesion_pa > KPA_COHESION:
-        return "diamond"
-    if period_h < FAST_ROTATOR_H:
-        return "triangle"
-    if period_h < SPIN_LIMIT_H and cohesion_pa > HPA_COHESION:
-        return "pentagon"
-    return "square"
+    if diameter_km is not None:
+        rot_class = sz.rotation_class(diameter_km, period_h)
+    elif cohesion_pa > TEN_KPA_COHESION:
+        rot_class = "UFR"
+    elif cohesion_pa > KPA_COHESION:
+        rot_class = "SFR"
+    elif period_h < FAST_ROTATOR_H:
+        rot_class = "FR"
+    elif period_h < SPIN_LIMIT_H and cohesion_pa > HPA_COHESION:
+        rot_class = "RR"
+    else:
+        rot_class = "NR"
+    return ROT_CLASS_MARKER.get(rot_class, "square")
 
 
 def cohesion_label_anchor(diameters, periods, obstacles, occupied, limits):
@@ -1273,10 +1295,11 @@ def period_diameter_plot(catalogue):
 
     table["taxonomy_size"] = table["taxonomy_size"].fillna("").astype(str)
     table["cohesion_pa"] = required_cohesion_pa(table["D_km"], table["p_rot_h"])
-    table["marker"] = [
-        spin_marker(period, cohesion)
-        for period, cohesion in zip(table["p_rot_h"], table["cohesion_pa"])
+    table["rot_class"] = [
+        sz.rotation_class(diameter, period)
+        for diameter, period in zip(table["D_km"], table["p_rot_h"])
     ]
+    table["marker"] = table["rot_class"].map(ROT_CLASS_MARKER).fillna("square")
     fast_names = set(table.loc[table["p_rot_h"] < FAST_ROTATOR_H, "provid"])
     barred_names = set(
         table.loc[table["marker"].isin(["triangle", "diamond", "star"]), "provid"]
@@ -1515,27 +1538,27 @@ def period_diameter_plot(catalogue):
         Line2D(
             [0], [0], linestyle="none", marker="s", markersize=4,
             markerfacecolor="0.35", markeredgecolor="0.35",
-            label="Normal rotators",
+            label="Normal rotators (NR)",
         ),
         Line2D(
             [0], [0], linestyle="none", marker="p", markersize=4,
             markerfacecolor="0.35", markeredgecolor="0.35",
-            label="Rapid rotators",
+            label="Rapid rotators (RR)",
         ),
         Line2D(
             [0], [0], linestyle="none", marker="^", markersize=6,
             markerfacecolor="0.35", markeredgecolor="white",
-            label="Fast rotators",
+            label="Fast rotators (FR)",
         ),
         Line2D(
             [0], [0], linestyle="none", marker="D", markersize=5.5,
             markerfacecolor="0.35", markeredgecolor="white",
-            label="Super fast rotators",
+            label="Super fast rotators (SFR)",
         ),
         Line2D(
             [0], [0], linestyle="none", marker="*", markersize=11,
             markerfacecolor="0.35", markeredgecolor="white",
-            label="Ultra fast rotators",
+            label="Ultra fast rotators (UFR)",
         ),
     ]
     fig.canvas.draw()
@@ -1846,6 +1869,45 @@ def dynamics_counts(path):
     return int(in_window.sum()), int(librating.sum())
 
 
+def shape_fit_counts(catalogue):
+    """Shape-fit counts of the solutions in class bands A and B.
+
+    Parameters
+    ----------
+    catalogue : pandas.DataFrame
+        mvroc.csv rows, with class_band and the shape-fit columns.
+
+    Returns
+    -------
+    dict
+        n_fits, n_ell, n_bin, n_ab_two, n_q_one and median_ab.
+
+    Examples
+    --------
+    >>> shape_fit_counts(pd.read_csv(MVROC_CSV))["n_fits"] >= 1
+    True
+    """
+    band = catalogue["class_band"].astype(str).str.strip()
+    fitted = catalogue[band.isin(["A", "B"])].copy()
+    chi_ell = pd.to_numeric(fitted["chi_r_ell"], errors="coerce")
+    chi_sph = pd.to_numeric(fitted["chi_r_sph"], errors="coerce")
+    fitted = fitted[chi_ell.notna() & chi_sph.notna()]
+    chi_ell = pd.to_numeric(fitted["chi_r_ell"], errors="coerce")
+    chi_sph = pd.to_numeric(fitted["chi_r_sph"], errors="coerce")
+    ellipsoid = fitted[chi_ell < chi_sph]
+    binary = fitted[chi_sph < chi_ell]
+    axis_ratio = pd.to_numeric(ellipsoid["a_over_b"], errors="coerce")
+    radius_ratio = pd.to_numeric(binary["q_sph"], errors="coerce")
+    return {
+        "n_fits": int(len(fitted)),
+        "n_ell": int(len(ellipsoid)),
+        "n_bin": int(len(binary)),
+        "n_ab_two": int((axis_ratio >= 2.0).sum()),
+        "n_q_one": int((radius_ratio > 0.95).sum()),
+        "median_ab": float(axis_ratio.median()) if len(axis_ratio) else float("nan"),
+    }
+
+
 def pipeline_counts(photometry):
     """Collect the LaTeX count macros of the current reduction.
 
@@ -1875,6 +1937,7 @@ def pipeline_counts(photometry):
     mois = pd.read_parquet(MOIS_PARQUET, columns=["provid", "ra", "dec"])
     mics = pd.read_csv(MICS_CSV)
     solutions = pd.read_csv(SOLUTIONS_CSV)
+    catalogue = pd.read_csv(MVROC_CSV)
     taxonomies = pd.read_csv(TAXONOMIES_CSV)
     gallapp = gallapp_table(GALLAPP_MULTI)
     classified = mc.classified_objects()
@@ -1901,6 +1964,7 @@ def pipeline_counts(photometry):
     n_mba = int(mic_classes.get("MBA", 0))
     n_moi_resonant, n_moi_librating = dynamics_counts(DYNAMICS_MOIS_CSV)
     n_mic_resonant, n_mic_librating = dynamics_counts(DYNAMICS_MICS_CSV)
+    shapes = shape_fit_counts(catalogue)
 
     mic_sky = mois[mois["provid"].astype(str).isin(mic_provids)].copy()
     mic_sky["ra"] = pd.to_numeric(mic_sky["ra"], errors="coerce")
@@ -1956,8 +2020,30 @@ def pipeline_counts(photometry):
         "NumSolThree": tex_int(int((solution_counts == 3).sum())),
         "NumSolFour": tex_int(int((solution_counts == 4).sum())),
         "NumSolFive": tex_int(int((solution_counts == 5).sum())),
+        "NumHPa": tex_int(len(fast_rotator_rows(catalogue))),
+        "NumShapeFits": tex_int(shapes["n_fits"]),
+        "NumEllBest": tex_int(shapes["n_ell"]),
+        "NumBinBest": tex_int(shapes["n_bin"]),
+        "NumABTwo": tex_int(shapes["n_ab_two"]),
+        "NumQOne": tex_int(shapes["n_q_one"]),
+        "MedABEll": f"{shapes['median_ab']:.2f}",
         "NumTaxCol": tex_int(int((taxonomies["taxonomy_lsst"] != "no data").sum())),
         "NumTaxClass": tex_int(int(taxonomies["taxonomy_lsst"].isin(TAXONOMY_LETTERS).sum())),
+        "NumTaxReliable": tex_int(
+            taxonomy_overview_table(
+                taxonomies.assign(provid=taxonomies["provid"].astype(str)).loc[
+                    lambda table: table["provid"].isin(mic_provids)
+                ]
+            )["provid"].nunique()
+        ),
+        "NumTaxClassy": tex_int(
+            int(
+                catalogue.drop_duplicates("provid")["taxonomy_source"]
+                .astype(str)
+                .eq("classy")
+                .sum()
+            )
+        ),
         "NumGreenstreet": tex_int(len(greenstreet)),
         "NumGreenstreetSols": tex_int(int(solutions["provid"].isin(greenstreet).sum())),
         "NumSBDB": tex_int(len(sbdb)),
@@ -1986,25 +2072,61 @@ def pipeline_counts(photometry):
     }
 
 
-def diameter_range_m(h_v):
-    """Diameter range in metres from the mean V-band absolute magnitude.
+def round_significant(value, digits=2):
+    """Round a positive number to a fixed number of significant digits.
 
-    D = 1.329e6 m * 10**(-H_V / 5) / sqrt(p_V), with p_V from 0.25 to 0.05.
-    The smaller diameter uses the higher albedo.
+    Halves are rounded away from zero. 622 becomes 620 and 1390 becomes
+    1400 when digits is 2.
 
     Parameters
     ----------
-    h_v : float
-        Absolute magnitude H_V.
+    value : float
+        Positive number.
+    digits : int
+        Significant digits to keep.
+
+    Returns
+    -------
+    int
+        Rounded value.
+
+    Examples
+    --------
+    >>> round_significant(622)
+    620
+    >>> round_significant(1390)
+    1400
+    >>> round_significant(130)
+    130
+    """
+    value = float(value)
+    if value == 0:
+        return 0
+    power = digits - int(np.floor(np.log10(abs(value)))) - 1
+    factor = 10.0 ** power
+    rounded = np.floor(abs(value) * factor + 0.5) / factor
+    return int(rounded)
+
+
+def diameter_range_m(d_min_km, d_max_km):
+    """Diameter range in metres from the catalogue size bounds.
+
+    The bounds are D_km_min and D_km_max, computed from the taxonomic
+    albedo in sizes.py. Both ends are rounded to two significant digits,
+    so 622 m is written as 620 m.
+
+    Parameters
+    ----------
+    d_min_km, d_max_km : float
+        Smaller and larger diameter, in kilometres.
 
     Returns
     -------
     tuple of int
-        Smaller and larger diameter, in metres.
+        Smaller and larger diameter, in metres, to two significant digits.
     """
-    scale = 1.329e6 * 10 ** (-float(h_v) / 5.0)
-    small = int(round(scale / np.sqrt(0.25)))
-    large = int(round(scale / np.sqrt(0.05)))
+    small = round_significant(float(d_min_km) * 1000.0)
+    large = round_significant(float(d_max_km) * 1000.0)
     return small, large
 
 
@@ -2034,7 +2156,8 @@ def fast_rotator_rows(catalogue):
     and its nominal diameter, at a density of 1.5 g/cm3. FR means
     more than 1 hPa and at most 1 kPa. SFR means more than 1 kPa
     and at most 10 kPa. UFR means more than 10 kPa. The rows are
-    ordered by increasing mean period.
+    ordered by category, UFR, then SFR, then FR, and within each
+    category by increasing mean period.
 
     Parameters
     ----------
@@ -2044,21 +2167,16 @@ def fast_rotator_rows(catalogue):
     Returns
     -------
     list of dict
-        Mean period, magnitude, amplitude, axis ratio, quality score,
+        Mean period, magnitude, amplitude, axis ratio, class band,
         category and literature flags.
     """
     table = catalogue.copy()
     table["provid"] = table["provid"].astype(str)
     table["p_rot_h"] = pd.to_numeric(table["p_rot_h"], errors="coerce")
     table["D_km"] = pd.to_numeric(table["D_km"], errors="coerce")
+    table["D_km_min"] = pd.to_numeric(table["D_km_min"], errors="coerce")
+    table["D_km_max"] = pd.to_numeric(table["D_km_max"], errors="coerce")
     table["H_V"] = pd.to_numeric(table["H_V"], errors="coerce")
-    quality = pd.read_csv(mc.REMICS_CSV, usecols=["provid", "solution_id", "Q"])
-    quality["provid"] = quality["provid"].astype(str)
-    table = table.drop(columns="Q_quality", errors="ignore").merge(
-        quality.rename(columns={"Q": "Q_quality"}),
-        on=["provid", "solution_id"],
-        how="left",
-    )
     vavilov = set(vavilov_period_pairs(table)["provid"].astype(str))
     rows = []
     for provid, group in table.groupby("provid", sort=False):
@@ -2081,6 +2199,10 @@ def fast_rotator_rows(catalogue):
             category = "FR"
         tax = str(group["taxonomy_size"].dropna().astype(str).iloc[0]) if group["taxonomy_size"].notna().any() else ""
         source = str(group["taxonomy_source"].dropna().astype(str).iloc[0]) if group["taxonomy_source"].notna().any() else ""
+        bands = []
+        for band in group.sort_values("solution_id")["class_band"].astype(str):
+            if band not in ("", "nan", "None") and band not in bands:
+                bands.append(band)
         rows.append(
             {
                 "provid": provid,
@@ -2088,9 +2210,12 @@ def fast_rotator_rows(catalogue):
                 "cohesion_pa": cohesion,
                 "p_min": float(group["p_rot_h"].mean()) * 60.0,
                 "h_v": float(group["H_V"].mean()),
+                "d_min_km": float(group["D_km_min"].iloc[0]),
+                "d_max_km": float(group["D_km_max"].iloc[0]),
                 "amp": float(group["amp"].mean()),
-                "a_over_b": float(group["a_over_b"].mean()),
-                "q_quality": float(group["Q_quality"].mean()),
+                "a_over_b": float(group["ab_ratio"].iloc[0]),
+                "ab_source": str(group["ab_source"].iloc[0]),
+                "class_band": ", ".join(bands) if bands else "--",
                 "taxonomy": tax if tax not in ("", "nan", "None") else "--",
                 "source": source if source not in ("", "nan", "None", "none") else "--",
                 "greenstreet": greenstreet,
@@ -2098,7 +2223,8 @@ def fast_rotator_rows(catalogue):
                 "literature": greenstreet or in_vavilov,
             }
         )
-    rows.sort(key=lambda row: (row["p_min"], row["provid"]))
+    category_order = {"UFR": 0, "SFR": 1, "FR": 2}
+    rows.sort(key=lambda row: (category_order[row["category"]], row["p_min"], row["provid"]))
     return rows
 
 
@@ -2137,16 +2263,20 @@ def fast_rotator_cells(row, latex=False):
     -------
     list of str
     """
-    if np.isfinite(row["h_v"]):
-        h_text = f"{row['h_v']:.2f}"
-        small, large = diameter_range_m(row["h_v"])
+    h_text = f"{row['h_v']:.2f}" if np.isfinite(row["h_v"]) else "--"
+    if np.isfinite(row["d_min_km"]) and np.isfinite(row["d_max_km"]):
+        small, large = diameter_range_m(row["d_min_km"], row["d_max_km"])
         d_text = f"{small}--{large}"
     else:
-        h_text = "--"
         d_text = "--"
     amp_text = format_amplitude(row["amp"]) if np.isfinite(row["amp"]) else "--"
-    ba_text = f"{row['a_over_b']:.2f}" if np.isfinite(row["a_over_b"]) else "--"
-    q_text = f"{row['q_quality']:.2f}" if np.isfinite(row["q_quality"]) else "--"
+    if np.isfinite(row["a_over_b"]):
+        ba_text = f"{row['a_over_b']:.2f}"
+        if row.get("ab_source") == "shapefit":
+            ba_text = ba_text + ("$^{*}$" if latex else "*")
+    else:
+        ba_text = "--"
+    band_text = row["class_band"]
     refs = []
     if row["greenstreet"]:
         refs.append("1")
@@ -2160,7 +2290,7 @@ def fast_rotator_cells(row, latex=False):
         d_text,
         amp_text,
         ba_text,
-        q_text,
+        band_text,
         row["taxonomy"],
         taxonomy_source_cell(row["source"], latex=latex),
         row["category"],
@@ -2174,8 +2304,9 @@ def fast_rotator_table(catalogue):
     One row per asteroid whose shortest period and nominal diameter
     require more than 1 hPa, at a density of 1.5 g/cm3. The body is
     a longtable fragment, so the table can continue on the next page.
-    Period, H_V, amplitude, a/b and Q are means over the solutions
-    of that asteroid. Rows are ordered by increasing mean period. FR
+    Period, H_V, amplitude and a/b are means over the solutions
+    of that asteroid. Rows are ordered by category, UFR, then SFR,
+    then FR, and within each category by increasing mean period. FR
     means at most 1 kPa, SFR means more than 1 kPa and at most
     10 kPa, and UFR means more than 10 kPa. Literature [1] is
     Greenstreet et al. (2026) and [2] is Vavilov et al. (2026).
@@ -2192,34 +2323,27 @@ def fast_rotator_table(catalogue):
     """
     header = (
         r"Asteroid & $\langle P_{\mathrm{rot}}\rangle$ (min) & $\langle H_V\rangle$ & "
-        r"$D$ (m) & $\langle\Delta m\rangle$ (mag) & $\langle a/b\rangle$ & $\langle Q\rangle$ & "
+        r"$D$ (m) & $\langle\Delta m\rangle$ (mag) & $\langle a/b\rangle$ & Band & "
         r"Tax. & Source & Cat. & Literature \\"
     )
     caption = (
-        r"MIC asteroids whose shortest period and nominal diameter require a "
-        r"cohesion larger than $1$~hPa. The cohesion is computed with a density "
-        r"of $1.5\,\mathrm{g\,cm^{-3}}$. The rows are ordered by increasing period. "
-        r"$\langle P_{\mathrm{rot}}\rangle$ is the rotation period in minutes; when "
-        r"an asteroid has more than one solution, it is the mean of those periods. "
-        r"$\langle H_V\rangle$ is the mean absolute magnitude in the $V$ band. The "
-        r"diameter is $D = 1.329\times 10^{6}\,\mathrm{m}\,10^{-\langle H_V\rangle/5}"
-        r"/\sqrt{p_V}$, with the geometric albedo $p_V$ taken from 0.25 to 0.05; "
-        r"the smaller diameter assumes the higher albedo. $\langle\Delta m\rangle$ "
-        r"is the peak-to-peak range of the fitted light curve, and $\langle a/b\rangle$ "
-        r"is the axis ratio of the equator-on ellipsoid. $\langle Q\rangle$ is the "
-        r"quality score of the period. These three quantities are means over the "
-        r"solutions of the asteroid. Literature: [1] \citet{Greenstreet_2026}; [2] "
-        r"\citet{vavilov2026discovery}. Tax. is the taxonomic class stored for the "
-        r"size estimate, and Source is MVROC colors or \texttt{classy}. Cat. is "
-        r"FR when the required cohesion is at most $1$~kPa, SFR when it is larger "
-        r"and at most $10$~kPa, and UFR when it is larger than $10$~kPa. A dash "
-        r"means that the quantity is not available, or that the asteroid has no "
-        r"period in the literature sources. Based on the VRO observations "
-        r"reported through \ObsReportDate."
+        r"MIC asteroids that require more than $1$~hPa of cohesion at "
+        r"$1.5\,\mathrm{g\,cm^{-3}}$, ordered by category and then by period. "
+        r"Angle brackets are means over the solutions of the asteroid. "
+        r"$D$ is the diameter range from the taxonomic albedo "
+        r"(\autoref{sec:sizes}), rounded to two significant digits. "
+        r"$\langle a/b\rangle$ is the mean axis ratio of the asteroid. "
+        r"A value marked with * uses the ellipsoid shapefit of every solution. "
+        r"Otherwise, each solution without a shapefit contributes the analytic "
+        r"estimate $a/b = 10^{\Delta m/2.5}$ from its light-curve amplitude. "
+        r"Literature: [1] "
+        r"\citet{Greenstreet_2026}; [2] \citet{vavilov2026discovery}. "
+        r"A dash means that the quantity is not available. Based on the VRO "
+        r"observations reported through \ObsReportDate."
     )
     lines = [
         r"\begingroup",
-        r"\scriptsize",
+        r"\small",
         r"\setlength{\LTcapwidth}{\linewidth}",
         r"\setlength{\tabcolsep}{3pt}",
         r"\begin{longtable}{@{}lcccccccccc@{}}",
@@ -2259,9 +2383,9 @@ def fast_rotator_table_part(catalogue, start, stop):
         Table body for that slice.
     """
     lines = [
-        r"\begin{tabular*}{\tblwidth}{@{}LCCCCCCRC@{}}",
+        r"\begin{tabular*}{\tblwidth}{@{}lcccccccccc@{}}",
         r"\toprule",
-        r"Asteroid & $\langle P_{\mathrm{rot}}\rangle$ (min) & $\langle H_r\rangle$ & $D$ (m) & $\langle\Delta m\rangle$ (mag) & $\langle a/b\rangle$ & $\langle Q\rangle$ & Literature & Cat. \\",
+        r"Asteroid & $\langle P_{\mathrm{rot}}\rangle$ (min) & $\langle H_V\rangle$ & $D$ (m) & $\langle\Delta m\rangle$ (mag) & $\langle a/b\rangle$ & Band & Tax. & Source & Cat. & Literature \\",
         r"\midrule",
     ]
     for row in fast_rotator_rows(catalogue)[start:stop]:
@@ -2285,8 +2409,8 @@ def fast_rotator_markdown(catalogue):
     lines = [
         "# Fast rotators",
         "",
-        "| Asteroid | ⟨P_rot⟩ (min) | ⟨H_V⟩ | D (m) | ⟨Δm⟩ (mag) | ⟨a/b⟩ | ⟨Q⟩ | Tax. | Source | Cat. | Literature |",
-        "|---|---:|---:|---:|---:|---:|---:|---|---|---|---|",
+        "| Asteroid | ⟨P_rot⟩ (min) | ⟨H_V⟩ | D (m) | ⟨Δm⟩ (mag) | ⟨a/b⟩ | Band | Tax. | Source | Cat. | Literature |",
+        "|---|---:|---:|---:|---:|---:|---|---|---|---|---|",
     ]
     for row in fast_rotator_rows(catalogue):
         lines.append("| " + " | ".join(fast_rotator_cells(row)) + " |")
@@ -2901,7 +3025,7 @@ def mvroc_products():
     ../products/reports/tab_fastrotators.tex, ../products/reports/fastrotators.md
         Asteroids that require more than 1 hPa, in LaTeX and in markdown.
     ../products/gallery/mvroc_vs_literature_periods.png
-        Catalogue periods against Greenstreet et al., Vavilov et al. and SBDB.
+        Catalogue periods against VRO literature, SBDB and the Asteroid Lightcurve Database.
     ../products/gallery/mic_taxonomies.png
         Taxonomy plane of the MIC asteroids with one letter class.
     ../products/gallery/period_vs_diameter.png
@@ -2967,7 +3091,7 @@ def mvroc_products():
     figure = orbital_distribution_plot(classified, moi_provids, mic_provids)
     print(f"Histogram: {figure}")
 
-    # --> Catalogue periods against Greenstreet et al., Vavilov et al. and SBDB.
+    # --> Catalogue periods against VRO literature and SBDB/ALD.
     catalogue = pd.read_csv(MVROC_CSV)
     literature_figure = literature_periods_plot(catalogue)
     print(f"Literature periods: {literature_figure}")

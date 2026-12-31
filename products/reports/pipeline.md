@@ -12,6 +12,8 @@
 | RASky | 187 |
 | DecSky | +3 |
 | ReductionDate | 30 December 2026 |
+| ObsReportDate | October 2026 |
+| ObsLastDate | July 2026 |
 | NumObsRows | 8,078,546 |
 | NumNoProvID | 114,744 |
 | NumRubin | 300,992 |
@@ -29,25 +31,34 @@
 | NumMOIs | 9,476 |
 | NumMOIMPC | 9,465 |
 | NumMOIObs | 2,377,612 |
-| NumFigures | 1,337 |
+| NumFigures | 1,338 |
 | NumLitOnly | 300 |
-| NumMICs | 854 |
-| NumSols | 1,229 |
-| NumSolOne | 549 |
+| NumMICs | 855 |
+| NumSols | 1,230 |
+| NumSolOne | 550 |
 | NumSolTwo | 240 |
 | NumSolThree | 60 |
 | NumSolFour | 5 |
 | NumSolFive | 0 |
-| NumTaxCol | 219 |
-| NumTaxClass | 195 |
+| NumHPa | 58 |
+| NumShapeFits | 434 |
+| NumEllBest | 298 |
+| NumBinBest | 136 |
+| NumABTwo | 38 |
+| NumQOne | 39 |
+| MedABEll | 1.47 |
+| NumTaxCol | 220 |
+| NumTaxClass | 196 |
+| NumTaxReliable | 138 |
+| NumTaxClassy | 717 |
 | NumGreenstreet | 56 |
 | NumGreenstreetSols | 106 |
 | NumSBDB | 23 |
 | NumSBDBSols | 33 |
 | NumLit | 79 |
-| NumNoLit | 775 |
-| NumOrbClass | 854 |
-| NumMBA | 805 |
+| NumNoLit | 776 |
+| NumOrbClass | 855 |
+| NumMBA | 806 |
 | FracMBA | 94.3 |
 | NumOMB | 26 |
 | NumIMB | 11 |

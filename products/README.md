@@ -223,6 +223,10 @@ These values belong to the asteroid and are repeated on every solution. The esti
 | `p_V_min`, `p_V_max` | | Lower and upper albedo. |
 | `D_km` | km | Diameter from `H_V` and `p_V`. |
 | `D_km_min`, `D_km_max` | km | Diameter range from the albedo bounds and the error of `H_V`. |
+| `rot_class` | | Rotation class of the asteroid: `NR`, `RR`, `FR`, `SFR` or `UFR`. It uses `D_km` and the shortest `p_rot_h`, at a density of 1.5 g/cm3. `UFR` requires more than 10 kPa, `SFR` more than 1 kPa and at most 10 kPa, `FR` a period shorter than 1 h, and `RR` a period shorter than 2.2 h with more than 1 hPa. The other asteroids are `NR`. |
+| `est_strength_pa` | Pa | Estimated cohesive strength required by the shortest period and the nominal diameter. It is a lower bound implied by the spin, not a measured maximum. An `NR` asteroid is stored as 1 Pa. |
+| `ab_ratio` | | Mean axis ratio `a/b` of the asteroid. A solution with a shapefit uses that ellipsoid ratio. A solution without a shapefit uses `10**(amp/2.5)` from its light-curve amplitude. |
+| `ab_source` | | `shapefit` when every solution used the fit, `amplitude` when every solution used the estimate, and `mixed` when both were used. |
 
 ### Dynamics
 

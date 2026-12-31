@@ -39,7 +39,9 @@ sigma figure per integrated asteroid and outputs/dynamics/dynamics.log.
 Needs a network connection to JPL Horizons for the planets.
 """
 
+import gzip
 import os
+import re
 import sys
 import time
 
@@ -61,7 +63,9 @@ FIG_DIR = f"{OUT_DIR}/dynamics_figures"
 MICS_CSV = mv.MICS_CSV  # MIC objects
 MOIS_PARQUET = mv.MOIS_PARQUET  # MOI objects
 ORBITS_CSV = mv.ORBITS_CSV  # their elements (au, deg, TDB epoch)
+MPCORB_DAT = mv.MPCORB_DAT  # MPCORB file for orbital arc lengths
 ORBIT_COLUMNS = ["epoch_tdb", "a", "e", "incl", "node", "peri", "M"]
+ORBIT_EXTRA_COLUMNS = ["Porb", "provid_mpc"]
 
 RESULTS_COLUMNS = [
     "provid",
@@ -269,10 +273,149 @@ def write_libration_states(key):
     table.to_csv(f"{STATES_DIR}/{key}.csv", index=False)
 
 
+def format_resonance(key):
+    """Human-readable resonance name, e.g. 'Jupiter 2:1' or 'Neptune 2:3'.
+
+    Parameters
+    ----------
+    key : str
+        Key of RESONANCES.
+
+    Returns
+    -------
+    str
+        Formatted planet and resonance ratio.
+
+    Examples
+    --------
+    >>> format_resonance("jupiter_2_1")
+    'Jupiter 2:1'
+    >>> format_resonance("plutinos_2_3")
+    'Neptune 2:3'
+    """
+    cfg = RESONANCES.get(key)
+    if cfg is None:
+        return str(key)
+    return f"{cfg['planet']} {cfg['N']}:{cfg['D']}"
+
+
+def load_mic_set(path=MICS_CSV):
+    """Set of MIC provids from mics.csv, or empty set when unavailable.
+
+    Parameters
+    ----------
+    path : str, optional
+        Path to mics.csv.
+
+    Returns
+    -------
+    set of str
+    """
+    if not os.path.isfile(path):
+        return set()
+    provids = pd.read_csv(path, usecols=["provid"])["provid"]
+    return set(provids.astype(str).str.strip())
+
+
+def format_arc(raw_arc):
+    """Compact orbital arc length from an MPCORB Arc field.
+
+    Parameters
+    ----------
+    raw_arc : str
+        MPCORB Arc string, e.g. '2012-2025' or '7 days'.
+
+    Returns
+    -------
+    str
+        Formatted arc length, e.g. '13 yr' or '7 d'.
+
+    Examples
+    --------
+    >>> format_arc("2012-2025")
+    '13 yr'
+    >>> format_arc("7 days")
+    '7 d'
+    """
+    text = str(raw_arc).strip()
+    if not text or text.lower() in {"nan", "none"}:
+        return ""
+    match = re.fullmatch(r"(\d{4})\s*-\s*(\d{4})", text)
+    if match:
+        span = int(match.group(2)) - int(match.group(1))
+        return "<1 yr" if span <= 0 else f"{span} yr"
+    match = re.fullmatch(r"(\d+)\s*days?", text, flags=re.IGNORECASE)
+    if match:
+        return f"{int(match.group(1))} d"
+    return text
+
+
+def load_mpcorb_arcs(designations, path=MPCORB_DAT):
+    """Look up formatted MPCORB orbital arc lengths for selected designations.
+
+    Parameters
+    ----------
+    designations : iterable of str
+        MPC designations (provid_mpc) to extract from MPCORB.
+    path : str, optional
+        Gzipped MPCORB file.
+
+    Returns
+    -------
+    dict
+        provid_mpc -> formatted arc length string.
+    """
+    targets = {
+        str(d).strip().encode("ascii", "ignore")
+        for d in designations
+        if pd.notna(d) and str(d).strip()
+    }
+    if not targets or not os.path.isfile(path):
+        return {}
+    arcs = {}
+    with gzip.open(path, "rb") as handle:
+        for line in handle:
+            if len(line) <= 194:
+                continue
+            des = line[166:194].strip()
+            if des in targets:
+                raw = line[127:136].strip().decode("ascii", "ignore")
+                arcs[des.decode("ascii", "ignore")] = format_arc(raw)
+                if len(arcs) == len(targets):
+                    break
+    return arcs
+
+
+def format_porb(porb_days):
+    """Format orbital period from days into years (or days if < 1 yr).
+
+    Parameters
+    ----------
+    porb_days : float
+        Orbital period in days.
+
+    Returns
+    -------
+    str
+        Formatted period, e.g. '6.1 yr' or '245.2 yr'.
+    """
+    if pd.isna(porb_days):
+        return ""
+    days = float(porb_days)
+    if not np.isfinite(days) or days <= 0:
+        return ""
+    years = days / 365.25
+    if years >= 1.0:
+        return f"{years:.1f} yr"
+    return f"{days:.0f} d"
+
+
 # ---------------------------------------------------------------------------
 # Plot
 # ---------------------------------------------------------------------------
-def mvroc_dynamics_plot(times, sig, provid, key, state):
+def mvroc_dynamics_plot(
+    times, sig, provid, key, state, sample_tag="MOI", arc_text="", porb_days=np.nan
+):
     """Save the time series of the critical argument.
 
     Parameters
@@ -287,6 +430,12 @@ def mvroc_dynamics_plot(times, sig, provid, key, state):
         Resonance key.
     state : str
         librating or circulating.
+    sample_tag : str, optional
+        'MIC' if the object belongs to the MIC, otherwise 'MOI'.
+    arc_text : str, optional
+        Formatted orbital arc length (e.g. '7 d' or '13 yr').
+    porb_days : float, optional
+        Orbital period in days.
 
     Returns
     -------
@@ -299,7 +448,15 @@ def mvroc_dynamics_plot(times, sig, provid, key, state):
     ax.set_yticks(range(0, 361, 60))
     ax.set_xlabel("time [yr]")
     ax.set_ylabel(r"$\sigma$ [deg]")
-    ax.set_title(f"{provid} - {key}: {state}")
+    res_label = format_resonance(key)
+    meta = []
+    if arc_text:
+        meta.append(f"arc = {arc_text}")
+    porb_text = format_porb(porb_days)
+    if porb_text:
+        meta.append(rf"$P_{{\mathrm{{orb}}}}$ = {porb_text}")
+    suffix = f" ({', '.join(meta)})" if meta else ""
+    ax.set_title(f"{provid} ({sample_tag}) — {res_label}: {state}{suffix}", fontsize=10.5)
     fig.tight_layout()
     return mv.save_figure(fig, f"{FIG_DIR}/{mv.slug(provid)}_dynamics.webp")
 
@@ -384,7 +541,7 @@ def integrate(sim, t_max, n_out):
     return times, data
 
 
-def mvroc_dynamics_resonance(key, asteroids, qplot=True):
+def mvroc_dynamics_resonance(key, asteroids, qplot=True, mic_set=None, arcs=None):
     """Integrate the asteroids of one resonance and classify each one.
 
     Parameters
@@ -396,6 +553,10 @@ def mvroc_dynamics_resonance(key, asteroids, qplot=True):
         epoch_tdb.
     qplot : bool, optional
         Save the sigma figure of each asteroid.
+    mic_set : set of str, optional
+        MIC provids, used to tag figures as (MIC) vs (MOI).
+    arcs : dict, optional
+        provid_mpc -> formatted orbital arc string.
 
     Returns
     -------
@@ -409,6 +570,8 @@ def mvroc_dynamics_resonance(key, asteroids, qplot=True):
     i_pla = 1 + cfg["planets"].index(cfg["planet"])
     pla = {k: v[:, i_pla] for k, v in data.items()}
     first = 1 + len(cfg["planets"])
+    mic_set = mic_set or set()
+    arcs = arcs or {}
 
     rows = []
     for j, (provid, orbit) in enumerate(asteroids.iterrows(), start=first):
@@ -419,7 +582,20 @@ def mvroc_dynamics_resonance(key, asteroids, qplot=True):
         rows.append(make_row(provid, orbit, key, state, gap))
         print(f"  {provid}: {state} (largest gap {gap:.1f} deg)")
         if qplot:
-            mvroc_dynamics_plot(times, sig, provid, key, state)
+            sample_tag = "MIC" if str(provid).strip() in mic_set else "MOI"
+            des_mpc = orbit.get("provid_mpc", provid) if hasattr(orbit, "get") else provid
+            arc_text = arcs.get(str(des_mpc).strip(), "")
+            porb_days = orbit.get("Porb", np.nan) if hasattr(orbit, "get") else np.nan
+            mvroc_dynamics_plot(
+                times,
+                sig,
+                provid,
+                key,
+                state,
+                sample_tag=sample_tag,
+                arc_text=arc_text,
+                porb_days=porb_days,
+            )
     return rows
 
 
@@ -457,6 +633,8 @@ def read_dynamics_cli(args):
             force = True
         else:
             rest.append(arg)
+    if len(rest) == 2 and rest[0].lower() in ("mois", "mics"):
+        return rest[0].lower(), rest[1].replace("_", " "), force
     if len(rest) != 1:
         return None
     target = rest[0]
@@ -570,13 +748,23 @@ def mvroc_dynamics():
     done = mv.provids_in_outputs(RESULTS_CSV)
     pending = [p for p in provids if force or p not in done]
 
-    orbits = pd.read_csv(ORBITS_CSV, usecols=["provid_vro"] + ORBIT_COLUMNS)
+    orbit_header = list(pd.read_csv(ORBITS_CSV, nrows=0).columns)
+    extra_cols = [c for c in ORBIT_EXTRA_COLUMNS if c in orbit_header]
+    orbits = pd.read_csv(ORBITS_CSV, usecols=["provid_vro"] + ORBIT_COLUMNS + extra_cols)
     orbits = orbits.set_index("provid_vro").reindex(pending)
     complete = orbits[ORBIT_COLUMNS].notna().all(axis=1)
     failed = orbits.index[~complete].tolist()
     orbits = orbits[complete]
     keys = orbits["a"].map(find_resonance)
     outside = orbits[keys.isna()]
+    mic_set = load_mic_set()
+    in_window = orbits[keys.notna()]
+    mpc_desigs = (
+        in_window["provid_mpc"].tolist()
+        if "provid_mpc" in in_window.columns
+        else in_window.index.tolist()
+    )
+    arcs = load_mpcorb_arcs(mpc_desigs)
     print(f"{len(provids)} asteroids, "
           f"{len(provids) - len(pending)} already in {os.path.basename(RESULTS_CSV)}")
     print(f"{len(orbits) - len(outside)} to integrate, "
@@ -596,7 +784,10 @@ def mvroc_dynamics():
             # One simulation per epoch: its particles start at the same date.
             for _, batch in asteroids.groupby("epoch_tdb"):
                 # Saved right away, so a later failure keeps finished work.
-                save_rows(mvroc_dynamics_resonance(key, batch), replace)
+                save_rows(
+                    mvroc_dynamics_resonance(key, batch, mic_set=mic_set, arcs=arcs),
+                    replace,
+                )
             print(f"  elapsed: {(time.perf_counter() - t0) / 60.0:.1f} m")
         if whole or len(asteroids):
             write_libration_states(key)

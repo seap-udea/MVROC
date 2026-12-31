@@ -3,10 +3,18 @@
 
 Stage: sizes
 Upstream: shapefits (outputs/shapefits/shapefits.csv),
+solutions (outputs/solutions/solutions.csv),
 taxonomies (outputs/taxonomies/taxonomies.csv),
 photometry (mois, states, crossmatches) and
 inputs/taxclass-albedos.csv
 Downstream: mvroc
+
+The rotation class and the estimated strength use the nominal
+diameter and the shortest rotation period of the asteroid. The
+strength is the cohesion required by the spherical model of
+Vavilov et al. (2026), in pascal. It is a lower bound implied by
+the spin, not a measured maximum strength. An NR asteroid is
+stored with a strength of 1 Pa.
 
 Usage (always from the pipeline/ directory):
 
@@ -30,8 +38,12 @@ percentile and the largest 84th percentile of the class table, and the
 diameter is computed across that interval.
 
 Writes outputs/sizes/sizes.csv, one row per MIC asteroid, and
-outputs/sizes/sizes.log. `force` repeats an asteroid already listed in
-sizes.csv and replaces its row.
+outputs/sizes/sizes.log. The row includes rot_class and
+est_strength_pa. It also includes ab_ratio, the mean axis ratio of
+the asteroid: the shapefit a/b when the solution has one, and
+otherwise 10**(amp/2.5) from the solution amplitude. ab_source is
+shapefit, amplitude or mixed. `force` repeats an asteroid already
+listed in sizes.csv and replaces its row.
 """
 
 import os
@@ -51,6 +63,7 @@ OUT_DIR = "outputs/sizes"
 RESULTS_CSV = f"{OUT_DIR}/sizes.csv"
 LOG_FILE = f"{OUT_DIR}/sizes.log"
 SHAPEFITS_CSV = "outputs/shapefits/shapefits.csv"
+SOLUTIONS_CSV = "outputs/solutions/solutions.csv"
 TAXONOMIES_CSV = "outputs/taxonomies/taxonomies.csv"
 ALBEDO_CSV = "inputs/taxclass-albedos.csv"
 
@@ -69,6 +82,22 @@ D_KM_AT_HV0 = 1329.0
 P_ALBEDO = 0.90
 H_ERR_FLOOR = 0.02
 MIN_CLASSY_BANDS = 3
+
+# Rotation class from the nominal diameter and the shortest period.
+# The cohesion follows the spherical curves of Vavilov et al. (2026)
+# at 1.5 g/cm3 and a friction angle of pi/2. UFR requires more than
+# 10 kPa, SFR more than 1 kPa and at most 10 kPa, FR a period shorter
+# than 1 h, and RR a period shorter than 2.2 h with more than 1 hPa.
+# Every other asteroid is NR. NR is stored with est_strength_pa = 1.
+G_SI = 6.67430e-11
+RHO_COHESION = 1500.0
+PHI_COHESION = np.pi / 2.0
+HPA_COHESION = 100.0
+KPA_COHESION = 1000.0
+TEN_KPA_COHESION = 10000.0
+SPIN_LIMIT_H = 2.2
+FAST_ROTATOR_H = 1.0
+NR_STRENGTH_PA = 1.0
 
 COLOR_CLASSES = tuple(tx.CLASSES)
 
@@ -89,6 +118,10 @@ RESULTS_COLUMNS = [
     "D_km",
     "D_km_min",
     "D_km_max",
+    "rot_class",
+    "est_strength_pa",
+    "ab_ratio",
+    "ab_source",
 ]
 
 QUIET = False
@@ -563,7 +596,219 @@ def classy_probabilities(means):
     return label, probs
 
 
-def size_row(provid, means, tax_rows, table):
+def required_cohesion_pa(diameter_km, period_h):
+    """Cohesion required to keep the observed spin bound.
+
+    The inverse of the spherical cohesion curves. A non-positive value
+    means that self-gravity alone is enough. Missing inputs give NaN.
+
+    Parameters
+    ----------
+    diameter_km, period_h : float
+        Nominal diameter in km and rotation period in hours.
+
+    Returns
+    -------
+    float
+        Required cohesion in pascal.
+    """
+    diameter_km = float(diameter_km) if pd.notna(diameter_km) else np.nan
+    period_h = float(period_h) if pd.notna(period_h) else np.nan
+    if not np.isfinite(diameter_km) or not np.isfinite(period_h):
+        return np.nan
+    if diameter_km <= 0.0 or period_h <= 0.0:
+        return np.nan
+    radius_m = 0.5 * diameter_km * 1000.0
+    omega = 2.0 * np.pi / (period_h * 3600.0)
+    omega_g2 = (4.0 / 3.0) * np.pi * G_SI * RHO_COHESION
+    factor = (3.0 - np.sin(PHI_COHESION)) / (3.0 + np.sin(PHI_COHESION))
+    return (omega ** 2 - omega_g2) * RHO_COHESION * radius_m ** 2 / factor
+
+
+def rotation_class(diameter_km, period_h):
+    """Rotation class of one asteroid from its diameter and period.
+
+    The class uses the limits of the period-diameter figure. UFR
+    requires more than 10 kPa, SFR more than 1 kPa and at most
+    10 kPa, FR a period shorter than 1 h, and RR a period shorter
+    than 2.2 h together with more than 1 hPa. The remaining
+    asteroids are NR. A missing diameter or period gives an empty
+    class.
+
+    Parameters
+    ----------
+    diameter_km, period_h : float
+        Nominal diameter in km and rotation period in hours.
+
+    Returns
+    -------
+    str
+        NR, RR, FR, SFR, UFR, or an empty string.
+
+    Examples
+    --------
+    >>> rotation_class(1.0, 8.0)
+    'NR'
+    >>> rotation_class(0.4, 1.5)
+    'RR'
+    """
+    period_h = float(period_h) if pd.notna(period_h) else np.nan
+    cohesion = required_cohesion_pa(diameter_km, period_h)
+    if not np.isfinite(period_h) or not np.isfinite(cohesion):
+        return ""
+    if cohesion > TEN_KPA_COHESION:
+        return "UFR"
+    if cohesion > KPA_COHESION:
+        return "SFR"
+    if period_h < FAST_ROTATOR_H:
+        return "FR"
+    if period_h < SPIN_LIMIT_H and cohesion > HPA_COHESION:
+        return "RR"
+    return "NR"
+
+
+def estimated_strength_pa(diameter_km, period_h):
+    """Estimated cohesive strength required by the observed spin.
+
+    The spherical model gives the cohesion needed to keep the body
+    bound at the observed period and nominal diameter. That value is
+    a lower bound on the strength, not a maximum strength. An NR
+    asteroid is stored as 1 Pa. A missing class gives NaN.
+
+    Parameters
+    ----------
+    diameter_km, period_h : float
+        Nominal diameter in km and rotation period in hours.
+
+    Returns
+    -------
+    float
+        Estimated strength in pascal.
+
+    Examples
+    --------
+    >>> estimated_strength_pa(1.0, 8.0)
+    1.0
+    """
+    rot_class = rotation_class(diameter_km, period_h)
+    if rot_class == "":
+        return np.nan
+    if rot_class == "NR":
+        return NR_STRENGTH_PA
+    return float(required_cohesion_pa(diameter_km, period_h))
+
+
+def amplitude_axis_ratio(amp):
+    """Axis ratio of an equator-on ellipsoid from its amplitude.
+
+    The amplitude of that model is Delta m = 2.5 log10(a/b), so
+    a/b = 10**(amp/2.5).
+
+    Parameters
+    ----------
+    amp : float
+        Peak-to-peak amplitude of the solution, in magnitudes.
+
+    Returns
+    -------
+    float
+        Axis ratio a/b, or NaN when the amplitude is missing.
+
+    Examples
+    --------
+    >>> round(amplitude_axis_ratio(0.0), 3)
+    1.0
+    >>> round(amplitude_axis_ratio(2.5), 3)
+    10.0
+    """
+    amp = float(amp) if amp is not None else np.nan
+    if not np.isfinite(amp) or amp < 0.0:
+        return np.nan
+    return float(10.0 ** (amp / 2.5))
+
+
+def asteroid_axis_ratio(shapefit_rows, solution_rows):
+    """Mean axis ratio of one asteroid, and where it came from.
+
+    A solution keeps the shapefit a/b when that value is finite.
+    Otherwise the ratio is estimated from the solution amplitude.
+    ab_source is shapefit when every solution used the fit, amplitude
+    when every solution used the estimate, and mixed when both occur.
+
+    Parameters
+    ----------
+    shapefit_rows : pandas.DataFrame or None
+        Shapefit rows of the asteroid, with solution_id and a_over_b.
+    solution_rows : pandas.DataFrame or None
+        Solution rows of the asteroid, with solution_id and amp.
+
+    Returns
+    -------
+    tuple
+        Mean axis ratio, and shapefit, amplitude, mixed or an empty string.
+
+    Examples
+    --------
+    >>> fits = pd.DataFrame({"solution_id": [1], "a_over_b": [1.4]})
+    >>> sols = pd.DataFrame({"solution_id": [1, 2], "amp": [0.3, 0.5]})
+    >>> ratio, source = asteroid_axis_ratio(fits, sols)
+    >>> source
+    'mixed'
+    """
+    if solution_rows is None or len(solution_rows) == 0:
+        return np.nan, ""
+    fitted = {}
+    if shapefit_rows is not None and len(shapefit_rows):
+        for record in shapefit_rows.itertuples(index=False):
+            value = pd.to_numeric(getattr(record, "a_over_b", np.nan), errors="coerce")
+            if np.isfinite(value) and float(value) > 0.0:
+                fitted[str(record.solution_id)] = float(value)
+    ratios = []
+    sources = set()
+    for record in solution_rows.itertuples(index=False):
+        key = str(record.solution_id)
+        if key in fitted:
+            ratios.append(fitted[key])
+            sources.add("shapefit")
+            continue
+        estimate = amplitude_axis_ratio(getattr(record, "amp", np.nan))
+        if np.isfinite(estimate):
+            ratios.append(estimate)
+            sources.add("amplitude")
+    if not ratios:
+        return np.nan, ""
+    if sources == {"shapefit"}:
+        source = "shapefit"
+    elif sources == {"amplitude"}:
+        source = "amplitude"
+    else:
+        source = "mixed"
+    return float(np.mean(ratios)), source
+
+
+def shortest_period_h(period_rows):
+    """Shortest finite rotation period of one asteroid.
+
+    Parameters
+    ----------
+    period_rows : pandas.DataFrame or None
+        Rows with a p_rot_h column.
+
+    Returns
+    -------
+    float
+        Shortest period in hours, or NaN.
+    """
+    if period_rows is None or len(period_rows) == 0:
+        return np.nan
+    periods = pd.to_numeric(period_rows["p_rot_h"], errors="coerce")
+    periods = periods[np.isfinite(periods) & (periods > 0.0)]
+    if periods.empty:
+        return np.nan
+    return float(periods.min())
+
+
+def size_row(provid, means, tax_rows, table, period_h=np.nan):
     """One sizes.csv row for a MIC asteroid.
 
     Parameters
@@ -576,6 +821,8 @@ def size_row(provid, means, tax_rows, table):
         taxonomies.csv rows of this asteroid.
     table : dict
         Output of load_albedo_table().
+    period_h : float, optional
+        Shortest rotation period in hours.
 
     Returns
     -------
@@ -584,7 +831,7 @@ def size_row(provid, means, tax_rows, table):
 
     Examples
     --------
-    >>> row = size_row("TEST", {"r": (17.0, 0.02, 4)}, None, load_albedo_table(ALBEDO_CSV))
+    >>> row = size_row("TEST", {"r": (17.0, 0.02, 4)}, None, load_albedo_table(ALBEDO_CSV), 8.0)
     >>> row["albedo_source"]
     'range'
     """
@@ -628,6 +875,7 @@ def size_row(provid, means, tax_rows, table):
     p_V_max = estimate["albedo_max"]
     H_hi = H_V + H_V_err if np.isfinite(H_V) and np.isfinite(H_V_err) else H_V
     H_lo = H_V - H_V_err if np.isfinite(H_V) and np.isfinite(H_V_err) else H_V
+    diameter = diameter_km(H_V, p_V)
     return {
         "provid": provid,
         "H_V": H_V,
@@ -642,9 +890,11 @@ def size_row(provid, means, tax_rows, table):
         "p_V": p_V,
         "p_V_min": p_V_min,
         "p_V_max": p_V_max,
-        "D_km": diameter_km(H_V, p_V),
+        "D_km": diameter,
         "D_km_min": diameter_km(H_hi, p_V_max),
         "D_km_max": diameter_km(H_lo, p_V_min),
+        "rot_class": rotation_class(diameter, period_h),
+        "est_strength_pa": estimated_strength_pa(diameter, period_h),
     }
 
 
@@ -666,11 +916,13 @@ def print_size(row):
     ...     "bands_HV": "gri", "taxonomy_size": "S", "taxonomy_source": "colors",
     ...     "albedo_source": "colors", "classes_albedo": "S", "p_V": 0.19,
     ...     "p_V_min": 0.09, "p_V_max": 0.26, "D_km": 1.2,
-    ...     "D_km_min": 1.0, "D_km_max": 1.6})
+    ...     "D_km_min": 1.0, "D_km_max": 1.6, "rot_class": "NR",
+    ...     "est_strength_pa": 1.0})
     TEST: H_V = 17.000 +/- 0.020 (gri)
       taxonomy S from colors; albedo from colors, classes S
       p_V = 0.190 (0.090 to 0.260)
       D = 1.200 km (1.000 to 1.600)
+      rot_class = NR, est_strength = 1 Pa
     """
     H_V = row["H_V"]
     H_err = row["H_V_err"]
@@ -698,6 +950,18 @@ def print_size(row):
         )
     else:
         print("  D = --")
+    rot_class = row.get("rot_class") or "--"
+    strength = row.get("est_strength_pa", np.nan)
+    if np.isfinite(strength):
+        print(f"  rot_class = {rot_class}, est_strength = {strength:.3g} Pa")
+    else:
+        print(f"  rot_class = {rot_class}, est_strength = --")
+    ab_ratio = row.get("ab_ratio", np.nan)
+    ab_source = row.get("ab_source") or "--"
+    if np.isfinite(ab_ratio):
+        print(f"  a/b = {ab_ratio:.3f} from {ab_source}")
+    else:
+        print(f"  a/b = -- from {ab_source}")
 
 
 def mvroc_sizes():
@@ -767,6 +1031,11 @@ def mvroc_sizes():
             f"Missing upstream shapefits CSV: {SHAPEFITS_CSV}\n"
             "Run the shapefits stage first (outputs/shapefits/shapefits.csv)."
         )
+    if not os.path.isfile(SOLUTIONS_CSV):
+        raise SystemExit(
+            f"Missing upstream solutions CSV: {SOLUTIONS_CSV}\n"
+            "Run the solutions stage first (outputs/solutions/solutions.csv)."
+        )
     if not os.path.isfile(TAXONOMIES_CSV):
         raise SystemExit(
             f"Missing upstream taxonomies CSV: {TAXONOMIES_CSV}\n"
@@ -781,13 +1050,29 @@ def mvroc_sizes():
 
     rebuild = force and target.lower() == "all"
     mv.prepare_results_csv(RESULTS_CSV, RESULTS_COLUMNS, rebuild=rebuild)
+    if rebuild and os.path.isfile(RESULTS_CSV):
+        header = list(pd.read_csv(RESULTS_CSV, nrows=0).columns)
+        if header != list(RESULTS_COLUMNS):
+            pd.DataFrame(columns=RESULTS_COLUMNS).to_csv(RESULTS_CSV, index=False)
     print(f"Output: {OUT_DIR}")
     print(f"Log: {LOG_FILE}")
     print(f"Upstream: {SHAPEFITS_CSV}")
 
-    shapefits = pd.read_csv(SHAPEFITS_CSV, usecols=["provid"])
+    shapefits = pd.read_csv(SHAPEFITS_CSV)
     shapefits["provid"] = shapefits["provid"].astype(str).str.strip()
+    shapefits["solution_id"] = shapefits["solution_id"].astype(str)
+    solutions = pd.read_csv(SOLUTIONS_CSV, usecols=["provid", "solution_id", "amp"])
+    solutions["provid"] = solutions["provid"].astype(str).str.strip()
+    solutions["solution_id"] = solutions["solution_id"].astype(str)
     provids = list(dict.fromkeys(shapefits["provid"].tolist()))
+    period_grouped = {
+        provid: part
+        for provid, part in shapefits.groupby("provid", sort=False)
+    }
+    solution_grouped = {
+        provid: part
+        for provid, part in solutions.groupby("provid", sort=False)
+    }
     if target.lower() != "all":
         if target not in set(provids):
             raise SystemExit(f"Provid not found in {SHAPEFITS_CSV}: {target}")
@@ -838,7 +1123,15 @@ def mvroc_sizes():
             row = None
         else:
             means = band_means(part)
-            row = size_row(provid, means, tax_grouped.get(provid), table)
+            period_h = shortest_period_h(period_grouped.get(provid))
+            row = size_row(
+                provid, means, tax_grouped.get(provid), table, period_h
+            )
+            ab_ratio, ab_source = asteroid_axis_ratio(
+                period_grouped.get(provid), solution_grouped.get(provid)
+            )
+            row["ab_ratio"] = ab_ratio
+            row["ab_source"] = ab_source
             print_size(row)
             if np.isfinite(row["D_km"]):
                 succeeded.append(provid)
