@@ -139,6 +139,10 @@ GALLERY_FIGURES = [
         "Number of asteroids with at least N observations.",
     ),
     (
+        "pipeline-flow.png",
+        "Flow of the MVROC pipeline. Orange boxes are data sets and blue boxes are processing stages.",
+    ),
+    (
         "orbital_distribution.png",
         "Orbital classes of all matched objects, the MOI and the MIC.",
     ),
