@@ -6,13 +6,19 @@
 [![Paper](https://img.shields.io/badge/paper-in%20preparation-orange.svg)](products/reports/mvroc-v1.pdf)
 [![GitHub](https://img.shields.io/badge/GitHub-seap--udea%2FMVROC-181717.svg?logo=github)](https://github.com/seap-udea/MVROC)
 
-The Medellín Vera Rubin Observatory Catalogue (MVROC) is a catalogue of photometric and dynamical properties of Solar System small bodies measured in the public Rubin observations reported to the Minor Planet Center. The reduction starts from public astrometry, six-band photometry and osculating orbits. It reconciles designations, computes light-time-corrected observing geometries, and searches for rotation periods with a multiband Lomb–Scargle voting and harmonic-fitting scheme built to mitigate daily and campaign aliases.
+<center>
+<img src="products/gallery/period_vs_diameter.png" alt="Rotation period against estimated diameter" width="50%">
+</center>
 
-Each retained rotation solution is joined to colours, a photometric taxonomy, a shape fit when the folded curve is in class band A or B, a size and cohesion estimate, an orbital class, and a mean-motion resonance state. An asteroid can contribute more than one row when more than one period folds the data well.
+The **Medellín Vera Rubin Observatory Catalogue (MVROC)** is a catalogue of photometric and dynamical properties of Solar System small bodies, measured in the Vera C. Rubin Observatory (VRO) public observations reported to the Minor Planet Center. The catalogue contains more than 140 properties of the objects (asteroids, Centaurs, TNOs, and other Solar System small bodies) that can be determined from the photometric and dynamical data.
 
-The public table is [`products/mvroc_latest.csv`](products/mvroc_latest.csv): 1,230 solutions, 183 columns, 855 asteroids. Column meanings are in [`products/README.md`](products/README.md). A missing value is NaN.
+The complete, up-to-date public catalogue is available in [`products/mvroc_latest.csv`](products/mvroc_latest.csv). A detailed description of each column can be found in [`products/README.md`](products/README.md). For a basic script that explains how to use the catalogue and generate useful derived products, see [`products/mvroc_quickstart.ipynb`](products/mvroc_quickstart.ipynb).
+
+To produce the catalogue, the **MVROC pipeline** was designed and developed. It is run periodically on the new data published by the [Asteroid Institute](https://b612.ai/rubin-mpc-downloads/). All of the pipeline code and its documentation are publicly available in this repository for reproducibility.
 
 ## Manuscript and citation
+
+Si usa el catálogo.
 
 > **Pan, N., Agudelo, J. A., Zuluaga, J. I., Burgoa, V., Gutierrez, A., & Bernardinelli, P. H. (2026).** *Towards a Photometric and Dynamical Classification Pipeline for Objects in the Rubin Era.* In preparation. [Manuscript PDF](products/reports/mvroc-v1.pdf)
 
