@@ -203,7 +203,7 @@ file named `photometry.*`.
 | 14 | `sizes` | `outputs/shapefits/shapefits.csv`, `outputs/taxonomies/taxonomies.csv`, `inputs/taxclass-albedos.csv` + photometry | `outputs/sizes/sizes.csv`, `sizes.log` |
 | 15 | `dynamics` | `outputs/mois/mois.parquet` or `outputs/mics/mics.csv`, `outputs/orbits/orbits.csv`, JPL Horizons (planets) | `outputs/dynamics/dynamics_mois.csv` or `dynamics_mics.csv`, `libration_states_<sample>/<resonance>.csv`, `dynamics_figures/*_dynamics.webp`, `dynamics.log` |
 | 16 | `mvroc` | `outputs/solutions/solutions.csv`, `outputs/remics/remics.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/shapefits/shapefits.csv`, `outputs/sizes/sizes.csv`, `outputs/mics/mics.csv`, `outputs/periodograms/periodograms.csv`, `outputs/orbits/orbits.csv`, `outputs/classification/classification.csv`, `outputs/crossmatches/crossmatches.csv`, `outputs/legacy/legacy.csv`, photometry | `outputs/mvroc/mvroc.csv`, `mvroc.log` |
-| 17 | `products` | `outputs/mvroc/mvroc.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/classification/classification.csv`, `outputs/orbits/orbits.csv`, `outputs/mois/mois.parquet`, `outputs/mics/mics.csv`, `outputs/dynamics/dynamics_mois.csv`, `outputs/dynamics/dynamics_mics.csv`, `outputs/foldings/foldings_figures/`, `outputs/solutions/solutions_figures/`, `outputs/solutions/solutions_data/` | `../products/gallery/orbital_distribution.png`, `../products/gallery/mvroc_vs_literature_periods.png`, `../products/reports/tab_pipeline.tex`, `../products/reports/pipeline.md`, `../products/reports/tab_fastrotators.tex`, `../products/reports/fastrotators.md`, `../products/figures/folding_figures/`, `../products/figures/solution_figures/`, `../products/figures/solutions_data/`, `../products/releases/mvroc_YYYYMMDD.csv`, `../products/mvroc_latest.csv`, `../products/mvroc_quickstart.ipynb`, `outputs/products/products.log` |
+| 17 | `products` | `outputs/mvroc/mvroc.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/classification/classification.csv`, `outputs/orbits/orbits.csv`, `outputs/mois/mois.parquet`, `outputs/mics/mics.csv`, `outputs/dynamics/dynamics_mois.csv`, `outputs/dynamics/dynamics_mics.csv`, `outputs/foldings/foldings_figures/`, `outputs/solutions/solutions_figures/`, `outputs/solutions/solutions_data/` | `../products/reports/tab_pipeline.tex`, `../products/reports/pipeline.md`, `../products/reports/tab_fastrotators.tex`, `../products/reports/fastrotators.md`, `../products/figures/folding_figures/`, `../products/figures/solution_figures/`, `../products/figures/solutions_data/`, `../products/releases/mvroc_YYYYMMDD.csv`, `../products/mvroc_latest.csv`, `../products/mvroc_quickstart.ipynb`, `outputs/products/products.log` |
 
 `crossmatches`, `orbits`, `classification`, `states`, `mois`, `legacy` and `mics` have drivers.
 Column schemas still apply (Appendix A).
@@ -394,13 +394,8 @@ circulating. It writes:
 - `outputs/mvroc/mvroc.csv` (one row per solution; rewritten on every run)
 - `outputs/mvroc/mvroc.log`
 
-**`products.py`** is the last stage. It reads the catalogue and the
-classification figures and writes the public products:
+**`products.py`** is the last stage. It reads the catalogue and writes the public products:
 
-- `../products/gallery/orbital_distribution.png` (all, MOI and MIC class histograms)
-- `../products/gallery/mvroc_vs_literature_periods.png` (catalogue periods against Greenstreet et al., Vavilov et al. and SBDB)
-- `../products/gallery/mic_taxonomies.png` (taxonomy plane of the MIC asteroids with one letter class)
-- `../products/gallery/period_vs_diameter.png` (rotation period against estimated diameter, with the cohesion curves of Vavilov et al. 2026)
 - `../products/reports/tab_pipeline.tex` and `../products/reports/pipeline.md` (reduction counts)
 - `../products/reports/tab_fastrotators.tex` and `../products/reports/fastrotators.md` (fast-rotator table)
 - `../products/figures/folding_figures/` (copy of `outputs/foldings/foldings_figures/`)
@@ -516,7 +511,7 @@ Figure stems:
 | foldings | `outputs/foldings/foldings_figures/<provid>_folding.webp` |
 | solutions | `outputs/solutions/solutions_figures/<provid>_S<solution_id>_solution.webp` |
 | taxonomies | `outputs/taxonomies/taxonomies_figures/<provid>_taxonomy.webp` |
-| products | `../products/gallery/orbital_distribution.png`, `../products/gallery/mvroc_vs_literature_periods.png`, `../products/gallery/mic_taxonomies.png`, `../products/gallery/period_vs_diameter.png` |
+| gallery notebook | `../products/gallery/orbital_distribution.png`, `../products/gallery/mvroc_vs_literature_periods.png`, `../products/gallery/mic_taxonomies.png`, `../products/gallery/period_vs_diameter.png` |
 
 ---
 
@@ -1354,10 +1349,10 @@ repository root.
 
 | Path | Meaning |
 |------|---------|
-| `products/gallery/orbital_distribution.png` | Orbital classes of all objects, the MOI and the MIC |
-| `products/gallery/mvroc_vs_literature_periods.png` | Catalogue periods against Greenstreet et al., Vavilov et al. and SBDB |
-| `products/gallery/mic_taxonomies.png` | Taxonomy plane of the MIC asteroids with one letter class |
-| `products/gallery/period_vs_diameter.png` | Rotation period against estimated diameter, with the cohesion curves of Vavilov et al. (2026) |
+| `products/gallery/orbital_distribution.png` | Orbital classes of all objects, the MOI and the MIC. Drawn by `products/gallery/prepare_figures.ipynb` |
+| `products/gallery/mvroc_vs_literature_periods.png` | Catalogue periods against Greenstreet et al., Vavilov et al. and SBDB. Drawn by `products/gallery/prepare_figures.ipynb` |
+| `products/gallery/mic_taxonomies.png` | Taxonomy plane of the MIC asteroids with one letter class. Drawn by `products/gallery/prepare_figures.ipynb` |
+| `products/gallery/period_vs_diameter.png` | Rotation period against estimated diameter, with the cohesion curves of Vavilov et al. (2026). Drawn by `products/gallery/prepare_figures.ipynb` |
 | `products/reports/tab_pipeline.tex` | LaTeX macros of the reduction counts |
 | `products/reports/pipeline.md` | Markdown version of `tab_pipeline.tex` |
 | `products/reports/tab_fastrotators.tex` | Body of the fast-rotator table, from `\begin{tabular*}` to `\end{tabular*}` |

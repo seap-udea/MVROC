@@ -11,16 +11,14 @@ Usage (always from the pipeline/ directory):
     python products.py all
     python products.py all force
 
-Reads the catalogue and the classification figures already written by the
-pipeline. Writes the public products under ../products/: the orbital-class
-histogram in gallery/, the LaTeX reports and their markdown versions in
-reports/, the folding and solution figures used for public classification,
-the retained folding tables in figures/solutions_data/, the
-literature-period figure against Greenstreet et al., Vavilov et al.
-and SBDB, the taxonomy overview, the period-diameter figure with the
-cohesion curves of Vavilov et al. (2026), a dated catalogue release,
-mvroc_latest.csv,
-RELEASE.md and mvroc_quickstart.ipynb. The stage log is
+Reads the catalogue already written by the pipeline. Writes the public
+products under ../products/: the LaTeX reports and their markdown versions
+in reports/, the folding and solution figures used for public classification,
+the retained folding tables in figures/solutions_data/, a dated catalogue
+release, mvroc_latest.csv, RELEASE.md and mvroc_quickstart.ipynb.
+The gallery figures orbital_distribution.png, mvroc_vs_literature_periods.png,
+mic_taxonomies.png and period_vs_diameter.png are drawn by
+../products/gallery/prepare_figures.ipynb. The stage log is
 outputs/products/products.log.
 """
 
@@ -2865,10 +2863,9 @@ def write_release_md(release_path, counts):
 def write_read_notebook():
     """Write the quickstart notebook that reads the latest catalogue.
 
-    The notebook lives in ../products/, next to mvroc_latest.csv, so the
-    reader opens that file by name. It keeps the catalogue read and the
-    sample summary that the earlier quickstart used, without a literature
-    period comparison: the current table has no published-period columns.
+    The notebook lives in ../products/, next to mvroc_latest.csv. It reads
+    that catalogue and the folded photometry in figures/solutions_data/,
+    and it draws the example figures in the notebook. It does not write PNG files.
 
     Returns
     -------
@@ -2880,6 +2877,18 @@ def write_read_notebook():
     >>> write_read_notebook()
     '../products/mvroc_quickstart.ipynb'
     """
+    def markdown(text):
+        return {"cell_type": "markdown", "metadata": {}, "source": text.splitlines(keepends=True)}
+
+    def code(text):
+        return {
+            "cell_type": "code",
+            "metadata": {},
+            "execution_count": None,
+            "outputs": [],
+            "source": text.splitlines(keepends=True),
+        }
+
     notebook = {
         "nbformat": 4,
         "nbformat_minor": 5,
@@ -2892,89 +2901,26 @@ def write_read_notebook():
             "language_info": {"name": "python", "pygments_lexer": "ipython3"},
         },
         "cells": [
-            {
-                "cell_type": "markdown",
-                "metadata": {},
-                "source": [
-                    "# MVROC quickstart\n",
-                    "\n",
-                    "Open this notebook from `products/`. "
-                    "`mvroc_latest.csv` is the current catalogue release. "
-                    "Each row is one retained rotation solution. "
-                    "Column meanings are in `README.md`.\n",
-                ],
-            },
-            {
-                "cell_type": "code",
-                "metadata": {},
-                "execution_count": None,
-                "outputs": [],
-                "source": [
-                    "import pandas as pd\n",
-                    "\n",
-                    "mvroc = pd.read_csv(\"mvroc_latest.csv\")\n",
-                    "print(len(mvroc), \"solutions\")\n",
-                    "print(mvroc[\"provid\"].nunique(), \"asteroids\")\n",
-                    "mvroc.head()\n",
-                ],
-            },
-            {
-                "cell_type": "code",
-                "metadata": {},
-                "execution_count": None,
-                "outputs": [],
-                "source": [
-                    "mvroc[[\"provid\", \"solution_id\", \"p_rot_h\", \"orbit_class\", \"taxonomy_lsst\"]].head()\n",
-                ],
-            },
-            {
-                "cell_type": "markdown",
-                "metadata": {},
-                "source": [
-                    "## Sample\n",
-                    "\n",
-                    "One asteroid can contribute more than one solution. "
-                    "The orbital class is counted once per asteroid.\n",
-                ],
-            },
-            {
-                "cell_type": "code",
-                "metadata": {},
-                "execution_count": None,
-                "outputs": [],
-                "source": [
-                    "objects = mvroc.drop_duplicates(\"provid\")\n",
-                    "print(\"period [h]:\", mvroc[\"p_rot_h\"].min(), \"to\", mvroc[\"p_rot_h\"].max())\n",
-                    "objects[\"orbit_class\"].value_counts()\n",
-                ],
-            },
-            {
-                "cell_type": "markdown",
-                "metadata": {},
-                "source": [
-                    "## Paper figures\n",
-                    "\n",
-                    "`paper_figures.py` writes the figures of the catalogue paper "
-                    "into `../paper/figs/nb_*.png` from `mvroc_latest.csv`. "
-                    "The light-curve gallery also reads "
-                    "`../pipeline/outputs/solutions/solutions_data/`.\n",
-                ],
-            },
-            {
-                "cell_type": "code",
-                "metadata": {},
-                "execution_count": None,
-                "outputs": [],
-                "source": [
-                    "%run paper_figures.py\n",
-                ],
-            },
+            markdown('# MVROC quickstart\n\nOpen this notebook from `products/`.\n\nThese files must be available in that folder:\n\n- `mvroc_latest.csv`: current catalogue. Each row is one retained rotation solution. Column meanings are in `README.md`.\n- `figures/solutions_data/`: folded photometry of each retained solution. The file name is `<provid>_S<solution_id>_folding.csv`, with spaces in the designation replaced by underscores. Each file has the columns `phase`, `H`, `H_err` and `filt`.\n\nThe figures below are shown in the notebook. They are not written to image files.\n'),
+            code('import matplotlib.pyplot as plt\nimport pandas as pd\n\nmvroc = pd.read_csv("mvroc_latest.csv")\nprint(len(mvroc), "solutions")\nprint(mvroc["provid"].nunique(), "asteroids")\nmvroc.head()\n'),
+            code('mvroc[["provid", "solution_id", "p_rot_h", "orbit_class", "taxonomy_lsst"]].head()\n'),
+            markdown('## Sample\n\nOne asteroid can contribute more than one solution. The orbital class is counted once per asteroid.\n'),
+            code('objects = mvroc.drop_duplicates("provid")\nprint("period [h]:", mvroc["p_rot_h"].min(), "to", mvroc["p_rot_h"].max())\nobjects["orbit_class"].value_counts()\n'),
+            markdown('## Rotation period and absolute magnitude\n\nEach panel is one filter. The dashed line is 2.2 h.\n'),
+            code('fig, axes = plt.subplots(2, 3, figsize=(11, 6.4), sharex=True, sharey=True)\ncolors = {"u": "purple", "g": "seagreen", "r": "red", "i": "goldenrod", "z": "saddlebrown", "y": "dimgray"}\nfor ax, band in zip(axes.flat, "ugrizy"):\n    sample = mvroc[mvroc[f"H_{band}"].notna()]\n    ax.scatter(sample[f"H_{band}"], sample["p_rot_h"], s=5, color=colors[band], alpha=0.7)\n    ax.axhline(2.2, color="black", ls="--", lw=1)\n",    ax.set_yscale("log")\n    ax.set_title(f"{band}: {len(sample)} solutions")\nfor ax in axes[:, 0]:\n    ax.set_ylabel("Rotation period [h]")\nfor ax in axes[1, :]:\n    ax.set_xlabel("Mean absolute magnitude [mag]")\naxes[0, 0].set_xlim(8, 25)\nfig.tight_layout()\nplt.show()\n'),
+            markdown('## Shape-model fits\n\nOnly solutions with both a contact-binary fit and an ellipsoid fit are drawn. A solution is counted with the model that has the smaller reduced chi-square.\n'),
+            code('fit = mvroc.dropna(subset=["chi_r_ell", "chi_r_sph"])\nellipsoid = fit[fit["chi_r_sph"] > fit["chi_r_ell"]]\nbinary = fit[fit["chi_r_ell"] > fit["chi_r_sph"]]\n\nfig, axes = plt.subplots(1, 3, figsize=(12, 3.8))\naxes[0].hist(ellipsoid["a_over_b"], bins=20, color="steelblue", edgecolor="black", lw=0.4)\naxes[0].set_xlabel("Ellipsoid axis ratio a/b")\naxes[0].set_ylabel("Solutions")\naxes[0].set_title(f"Ellipsoid preferred ({len(ellipsoid)})")\n\naxes[1].hist(binary["q_sph"], bins=20, color="darkorange", edgecolor="black", lw=0.4)\naxes[1].set_xlabel("Contact-binary radius ratio q")\naxes[1].set_title(f"Contact binary preferred ({len(binary)})")\n\naxes[2].scatter(ellipsoid["chi_r_ell"], ellipsoid["chi_r_sph"], s=10, color="steelblue", alpha=0.65, label="Ellipsoid")\naxes[2].scatter(binary["chi_r_ell"], binary["chi_r_sph"], s=10, color="darkorange", alpha=0.65, label="Contact binary")\naxes[2].plot([0.5, 250], [0.5, 250], color="black", ls="--", lw=1)\n",axes[2].set_xscale("log")\naxes[2].set_yscale("log")\naxes[2].set_xlim(0.5, 250)\naxes[2].set_ylim(0.5, 250)\naxes[2].set_xlabel("Ellipsoid reduced chi-square")\naxes[2].set_ylabel("Contact-binary reduced chi-square")\naxes[2].legend()\nfig.tight_layout()\nplt.show()\n'),
+            markdown('## Orbital distribution and resonances\n\nEach point is one asteroid with semimajor axis below 5.6 au. The color is the catalogue taxonomy `taxonomy_size`. Stars mark the librating asteroids. The dotted lines are the main resonance locations.\n'),
+            code('inside = objects[objects["a"] < 5.6]\nlibrating = inside[inside["state"] == "librating"]\nresonances = {"3:1": 2.501, "5:2": 2.825, "7:3": 2.957, "2:1": 3.278, "3:2": 3.970, "1:1": 5.203}\ncolors = {"C": "blue", "B": "gold", "X": "seagreen", "D": "saddlebrown", "L": "orchid",\n          "S": "orangered", "Q": "olive", "A": "darkgreen", "V": "purple", "M": "darkorange", "K": "skyblue"}\n\nfig, axes = plt.subplots(2, 1, figsize=(9, 7), sharex=True)\nfor ax, column, label in zip(axes, ["e", "incl"], ["Eccentricity", "Inclination [deg]"]):\n    for cls, color in colors.items():\n        part = inside[inside["taxonomy_size"] == cls]\n        ax.scatter(part["a"], part[column], s=12, color=color, alpha=0.8, label=cls if ax is axes[0] else None)\n    ax.scatter(librating["a"], librating[column], s=80, marker="*",\n               c=[colors[cls] for cls in librating["taxonomy_size"]],\n               edgecolor="black", linewidth=0.4, label="Librating" if ax is axes[0] else None)\n",    for value in resonances.values():\n        ax.axvline(value, color="gray", ls=":", lw=1)\n    ax.set_ylabel(label)\nfor name, value in resonances.items():\n    axes[0].text(value, 1.01, name, ha="center", fontsize=8, transform=axes[0].get_xaxis_transform())\naxes[0].legend(ncol=6)\naxes[1].set_xlabel("Semimajor axis [au]")\nfig.tight_layout()\nplt.show()\n'),
+            markdown('## Folded light curve\n\nThis cell reads one folding table and plots the observations against rotation phase. It does not draw the harmonic fit. Change `provid` and `solution_id` to plot another solution.\n'),
+            code('provid = "1981 US22"\nsolution_id = 1\nfolding_csv = f"figures/solutions_data/{provid.replace(\' \', \'_\')}_S{solution_id}_folding.csv"\nfold = pd.read_csv(folding_csv)\ncolors = {"u": "purple", "g": "seagreen", "r": "red", "i": "goldenrod", "z": "saddlebrown", "y": "dimgray"}\n\nfig, ax = plt.subplots(figsize=(8, 4.2))\nfor band, part in fold.groupby("filt"):\n    ax.errorbar(part["phase"], part["H"], yerr=part["H_err"], fmt=".", ms=4,\n                color=colors.get(band, "gray"), ecolor="lightgray", elinewidth=0.6, label=band)\n",ax.invert_yaxis()\nax.set_xlim(0, 1)\nax.set_xlabel("Rotation phase")\nax.set_ylabel("Absolute magnitude H")\nax.set_title(f"{provid}  S{solution_id}")\nax.legend(title="Filter", ncol=3)\nfig.tight_layout()\nplt.show()\n'),
         ],
     }
     with open(NOTEBOOK_FILE, "w", encoding="utf-8") as handle:
         json.dump(notebook, handle, indent=1)
         handle.write("\n")
     return NOTEBOOK_FILE
+
 
 # ---------------------------------------------------------------------------
 # Products driver
@@ -3005,7 +2951,7 @@ def mvroc_products():
     outputs/classification/classification.csv, outputs/orbits/orbits.csv
         Orbital class of every matched object.
     outputs/mois/mois.parquet, outputs/mics/mics.csv
-        MOI and MIC designations used by the histogram.
+        MOI and MIC designations counted in the pipeline report.
     outputs/dynamics/dynamics_mois.csv, outputs/dynamics/dynamics_mics.csv
         Resonance windows and libration states counted in the pipeline report.
     outputs/foldings/foldings_figures/
@@ -3020,30 +2966,15 @@ def mvroc_products():
         Match and state tables counted in the pipeline report.
     inputs/obs_sbn_X05_full.parquet
         Observation rows counted in the pipeline report.
-    inputs/vavilov_et_al_2026.csv
-        Vavilov et al. (2026) rotation periods used by the literature figure.
     outputs/foldings/foldings_figures/.gallapp_multi
         Visual classes used for the literature flags.
 
     Outputs
     -------
-    ../products/gallery/orbital_distribution.png
-        Orbital-class histograms of all objects, the MOI and the MIC.
     ../products/reports/tab_pipeline.tex, ../products/reports/pipeline.md
         Reduction counts, in LaTeX and in markdown.
     ../products/reports/tab_fastrotators.tex, ../products/reports/fastrotators.md
         Asteroids that require more than 1 hPa, in LaTeX and in markdown.
-    ../products/gallery/mvroc_vs_literature_periods.png
-        Catalogue periods against VRO literature, SBDB and the Asteroid Lightcurve Database.
-    ../products/gallery/mic_taxonomies.png
-        Taxonomy plane of the MIC asteroids with one letter class.
-    ../products/gallery/period_vs_diameter.png
-        Rotation period against estimated diameter, with the cohesion
-        curves of Vavilov et al. (2026). Markers distinguish normal
-        rotators, rapid rotators, fast rotators, super fast rotators
-        and ultra fast rotators, at a density of 1.5 g/cm3. Fast,
-        super fast and ultra fast rotators carry the diameter error,
-        and each solution is drawn separately.
     ../products/figures/folding_figures/
         Public copy of the folding figures.
     ../products/figures/solution_figures/
@@ -3093,31 +3024,8 @@ def mvroc_products():
         print("force: the public products are rewritten")
     t0 = time.perf_counter()
 
-    # --> Orbital-class histogram of all objects, the MOI and the MIC.
-    classified = mc.classified_objects()
-    moi_provids = set(
-        pd.read_parquet(MOIS_PARQUET, columns=["provid"])["provid"].astype(str)
-    )
-    mic_provids = set(pd.read_csv(MICS_CSV, usecols=["provid"])["provid"].astype(str))
-    figure = orbital_distribution_plot(classified, moi_provids, mic_provids)
-    print(f"Histogram: {figure}")
-
-    # --> Catalogue periods against VRO literature and SBDB/ALD.
+    # --> Catalogue table used by the reports and the dated release.
     catalogue = pd.read_csv(MVROC_CSV)
-    literature_figure = literature_periods_plot(catalogue)
-    print(f"Literature periods: {literature_figure}")
-
-    # --> Taxonomy overview and period against estimated diameter.
-    taxonomies = pd.read_csv(TAXONOMIES_CSV)
-    taxonomy_figure = taxonomy_overview_plot(taxonomies)
-    print(f"Taxonomies: {taxonomy_figure}")
-    print(f"Paper taxonomy: {copy_paper_figure(taxonomy_figure, PAPER_TAXONOMY_PNG)}")
-    diameter_figure = period_diameter_plot(catalogue)
-    print(f"Period and diameter: {diameter_figure}")
-    print(
-        "Paper period-diameter: "
-        + copy_paper_figure(diameter_figure, PAPER_PERIOD_DIAMETER_PNG)
-    )
 
     # --> Public copies of the figures used for classification.
     print("Copying folding figures ...")

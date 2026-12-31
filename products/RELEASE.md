@@ -1,6 +1,6 @@
 # MVROC release
 
-The latest catalogue release is [`releases/mvroc_20261230.csv`](releases/mvroc_20261230.csv), also reached as [`mvroc_latest.csv`](mvroc_latest.csv). This file summarises the reduction of 30 December 2026.
+The latest catalogue release is [`releases/mvroc_20261231.csv`](releases/mvroc_20261231.csv), also reached as [`mvroc_latest.csv`](mvroc_latest.csv). This file summarises the reduction of 31 December 2026.
 
 ![Sky density of the Rubin observations and the MVROC asteroids](gallery/vro-observations-hexbin.png)
 
@@ -19,16 +19,16 @@ MOI is the sample of asteroids with at least 100 observations. MIC is the MVROC 
 | MOI observations | 2,377,612 |
 | MIC asteroids (visual selection) | 855 |
 | Rotation solutions | 1,230 |
-| MIC with a Greenstreet flag | 56 |
-| MIC with an SBDB flag | 23 |
-| MIC with either literature flag | 79 |
-| MIC without a literature flag | 776 |
+| MIC with a Greenstreet flag | 0 |
+| MIC with an SBDB flag | 0 |
+| MIC with either literature flag | 0 |
+| MIC without a literature flag | 855 |
 
 The catalogue table has 1,230 rows, one per rotation solution, covering the 855 MIC asteroids. Of the 1,230 solutions, 220 have the colours required for taxonomy, and 196 of those receive a letter class.
 
 ## Sample
 
-The current release contains 1,230 solutions of 855 asteroids and 183 columns. The measurements run from 2025-04-22 to 2026-04-10. Each asteroid has between 100 and 769 measurements (median 338). The sample contains 286,336 measurements in all. 504 asteroids are numbered. An orbit and a rotation period are filled for every asteroid. `H_r` is filled for 855 asteroids. `g-r` is filled for 1,229 solutions. A taxonomic class other than `no data` is filled for 213 solutions.
+The current release contains 1,230 solutions of 855 asteroids and 186 columns. The measurements run from 2025-04-22 to 2026-04-10. Each asteroid has between 100 and 769 measurements (median 338). The sample contains 286,336 measurements in all. 504 asteroids are numbered. An orbit and a rotation period are filled for every asteroid. `H_r` is filled for 855 asteroids. `g-r` is filled for 1,229 solutions. A taxonomic class other than `no data` is filled for 213 solutions.
 
 The mean in each band is the average number of measurements among asteroids with at least one measurement in that band. The last row is the mean of `n_obs`.
 
@@ -64,13 +64,17 @@ Sky density of the Rubin observations. White points are the MVROC asteroids, at 
 
 Number of asteroids with at least N observations.
 
+![Flow of the MVROC pipeline. Orange boxes are data sets and blue boxes are processing stages.](gallery/pipeline-flow.png)
+
+Flow of the MVROC pipeline. Orange boxes are data sets and blue boxes are processing stages.
+
 ![Orbital classes of all matched objects, the MOI and the MIC.](gallery/orbital_distribution.png)
 
 Orbital classes of all matched objects, the MOI and the MIC.
 
-![Catalogue periods against Greenstreet et al., Vavilov et al. and SBDB.](gallery/mvroc_vs_literature_periods.png)
+![Catalogue periods against VRO literature, SBDB and the Asteroid Lightcurve Database.](gallery/mvroc_vs_literature_periods.png)
 
-Catalogue periods against Greenstreet et al., Vavilov et al. and SBDB.
+Catalogue periods against VRO literature, SBDB and the Asteroid Lightcurve Database.
 
 ![Taxonomy plane of the MIC asteroids with one letter class.](gallery/mic_taxonomies.png)
 

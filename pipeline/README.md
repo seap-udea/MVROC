@@ -35,7 +35,7 @@ That command writes `inputs/obs_sbn_X05_full.parquet`, `inputs/mpcorb_extended.d
 | `inputs/obs_sbn_X05_full.parquet` | Rubin observations reported to the Minor Planet Center |
 | `inputs/mpcorb_extended.dat.gz` | MPCORB extended orbital elements |
 | `inputs/greenstreet_et_al-2026.csv` | Periods of Greenstreet et al. (2026) |
-| `inputs/vavilov_et_al_2026.csv` | Periods of Vavilov et al. (2026), used by `products.py` |
+| `inputs/vavilov_et_al_2026.csv` | Periods of Vavilov et al. (2026), used by the gallery notebook |
 | `inputs/ssoBFT-latest_Asteroid.parquet` | SsODNet asteroid table |
 | `inputs/taxclass-albedos.csv` | Median albedo of each taxonomic complex |
 | `inputs/kernels/naif0012.tls` | Leap seconds |
@@ -151,7 +151,7 @@ Object counts, times and disk sizes are those of the reduction of 30 December 20
 | 14 | `sizes` | `sizes.py` | 855 | 1.7 min (119 ms/object) | 2 files, 1.0 MB, 493 kB/file | *H_V*, albedo and diameter of each MIC asteroid; needs `shapefits.csv`, `taxonomies.csv`, photometry and `inputs/taxclass-albedos.csv` |
 | 15 | `dynamics` | `dynamics.py` | 9,476 MOI, 854 MIC | 6.7 min + 1.2 min | 624 files, 31.9 MB, 52.3 kB/file | `python dynamics.py mois` writes `dynamics_mois.csv`; `python dynamics.py mics` writes `dynamics_mics.csv`; needs the sample table, `orbits.csv` and JPL Horizons |
 | 16 | `mvroc` | `mvroc.py` | 855 | 0.5 min (24 ms/solution) | 2 files, 1.6 MB, 804 kB/file | joins each retained solution into `outputs/mvroc/mvroc.csv` |
-| 17 | `products` | `products.py` | 855 | 0.4 min | 10,789 files, 975.1 MB, 92.6 kB/file | last stage; writes the public gallery, reports, figure copies, folding tables and catalogue release |
+| 17 | `products` | `products.py` | 855 | 0.4 min | 10,789 files, 975.1 MB, 92.6 kB/file | last stage; writes the reports, figure copies, folding tables and catalogue release. The gallery figures are drawn by `../products/gallery/prepare_figures.ipynb` |
 
 Times come from the stage logs in `outputs/`. The logs print the stage time to 0.1 min; `mics` and `remics` finished below that resolution. The per-object value is the stage time divided by the number of objects in the table. Periodograms is the full-sample estimate: one asteroid takes about 33,000 ms of CPU time, so 9,454 objects take about 87 h of CPU time. With `nproc=4` the wall time is about one quarter of that, if the four workers stay busy. Foldings is 59.3 min for the figures and `foldings.csv`, plus 12.1 min for the panel-data run. Shapefits was timed on the class-band A and B solutions. Dynamics depends on the network, because the planetary states come from JPL Horizons. The files column gives the number of files, the total size on disk and the mean size per file, with 1 kB = 1024 bytes. Each stage counts the files under `outputs/<stage>/`. Products counts `../products/`.
 
@@ -291,7 +291,7 @@ The resonance search is run on the MOI and on the MIC. An object whose semimajor
 
 The catalogue writes one row per rotation solution, joining the object identifiers, the observation summary, the mean *H* in each band, the orbit and its class, the photometric solution, the taxonomy, the shape fits, the size estimate, and the literature properties of the object. The folding classes and the class band are joined from the classification step. The resonance window and the libration state of the MIC are joined from the dynamics step.
 
-The public products include the taxonomy overview, the period–diameter figure, the gallery figures, the reports, and the copies of the folding figures, the solution figures and the retained folding tables.
+The public products include the reports and the copies of the folding figures, the solution figures and the retained folding tables. The gallery figures, including the taxonomy overview and the period–diameter figure, are drawn by `../products/gallery/prepare_figures.ipynb`.
 
 *Products:* `outputs/mvroc/mvroc.csv` and the files under `../products/`, including `../products/mvroc_latest.csv`.
 

@@ -2,9 +2,86 @@
 
 This folder holds the public products of the pipeline. The latest catalogue is [`mvroc_latest.csv`](mvroc_latest.csv). Each row is one retained rotation solution. An asteroid can contribute more than one row when more than one period folds the data well. A missing value is NaN.
 
-The dated releases stay in [`releases/`](releases/). The counts of the latest release are in [`RELEASE.md`](RELEASE.md). [`mvroc_quickstart.ipynb`](mvroc_quickstart.ipynb) reads `mvroc_latest.csv`. Figures for the README and the paper live in [`gallery/`](gallery/). The LaTeX reports and their markdown versions live in [`reports/`](reports/). Folding figures, solution figures and the retained folding tables live in [`figures/`](figures/).
+## Contents of this directory
 
-## Columns
+The files below are the public catalogue, the dated releases, the figures, the reports and the notebooks that read the catalogue.
+
+| Path | Contents |
+|---|---|
+| [`mvroc_latest.csv`](mvroc_latest.csv) | Current catalogue. It is a symbolic link to the latest dated file in `releases/`. |
+| [`releases/`](releases/) | Dated catalogue releases, named `mvroc_YYYYMMDD.csv`. |
+| [`RELEASE.md`](RELEASE.md) | Yields, sample statistics and graphic summary of the latest release. |
+| [`mvroc_quickstart.ipynb`](mvroc_quickstart.ipynb) | Notebook that reads `mvroc_latest.csv`. Open it from this folder. |
+| [`gallery/`](gallery/) | Figures used by the repository README, `RELEASE.md` and the manuscript. |
+| [`figures/`](figures/) | Folding figures, solution figures and the folding tables of the retained panels. |
+| [`reports/`](reports/) | Pipeline counts, the fast-rotator table and the manuscript PDF. |
+| [`README.md`](README.md) | This guide: the contents of the folder, then the catalogue columns. |
+
+### Catalogue and releases
+
+[`mvroc_latest.csv`](mvroc_latest.csv) is the catalogue to use. The dated copies stay in [`releases/`](releases/), so an earlier reduction remains available. [`RELEASE.md`](RELEASE.md) reports the counts of the latest reduction: observation rows, matched designations, MOI, MIC, rotation solutions, literature flags and resonance counts. It also summarises the sample of that release.
+
+### Gallery
+
+[`gallery/`](gallery/) holds the scientific figures of the latest reduction, the pipeline block diagram and the team photograph. [`gallery/prepare_figures.ipynb`](gallery/prepare_figures.ipynb) writes the gallery figures, including the orbital-class histogram, the literature-period figure, the taxonomy plane and the period–diameter figure. Run it from `gallery/`, or run `make figures` in that folder.
+
+| File | Content |
+|---|---|
+| `gallery/pipeline-flow.png` | Block diagram of the pipeline |
+| `gallery/vro-observations-hexbin.png` | Sky density of the Rubin observations and the MVROC asteroids |
+| `gallery/cummulative-distribution-observations.png` | Number of asteroids with at least *N* observations |
+| `gallery/orbital_distribution.png` | Orbital classes of all matched objects, the MOI and the MIC |
+| `gallery/mvroc_vs_literature_periods.png` | Catalogue periods against Greenstreet et al., Vavilov et al. and SBDB |
+| `gallery/mic_taxonomies.png` | Taxonomy plane of the MIC asteroids with one letter class |
+| `gallery/period_vs_diameter.png` | Rotation period against estimated diameter, with the cohesion curves of Vavilov et al. (2026) |
+| `gallery/nb_sample.png` | Sample properties of the MIC asteroids |
+| `gallery/nb_rotation.png` | Rotation periods and fitted amplitudes |
+| `gallery/nb_rotper_vs_H.png` | Rotation period against mean absolute magnitude in each band |
+| `gallery/nb_lightcurves.png` | Folded light curves of selected solutions |
+| `gallery/nb_shapes.png` | Shape-model fits of the retained solutions |
+| `gallery/nb_bands.png` | Mean absolute magnitudes by filter |
+| `gallery/nb_colors.png` | Colour distributions of the MIC solutions |
+| `gallery/nb_spectra.png` | Reflectance spectra of the colour classes |
+| `gallery/nb_taxonomy_a.png` | Taxonomic class against semimajor axis |
+| `gallery/nb_orbits.png` | Orbital distribution of the MIC and the librating asteroids |
+| `gallery/nb_rapid_rotators.png` | Rapid rotators of the MIC |
+| `gallery/Medellin-VROC-team.webp` | Catalogue team |
+
+The gallery also keeps example shape-fit figures and example resonance figures of individual objects.
+
+### Figures for classification
+
+[`figures/folding_figures/`](figures/folding_figures/) holds one multiband folding figure per object whose candidate periods were folded. [`figures/solution_figures/`](figures/solution_figures/) holds one figure per retained solution. [`figures/solutions_data/`](figures/solutions_data/) holds the folded photometry of each retained panel, one CSV per solution.
+
+### Reports
+
+| File | Content |
+|---|---|
+| `reports/tab_pipeline.tex` | LaTeX counts of the reduction |
+| `reports/pipeline.md` | Markdown version of the pipeline counts |
+| `reports/tab_fastrotators.tex` | Fast-rotator table body |
+| `reports/fastrotators.md` | Markdown version of the fast-rotator table |
+| `reports/mvroc-v1.pdf` | Catalogue paper, version 1 |
+
+## How to read the catalogue
+
+Open [`mvroc_quickstart.ipynb`](mvroc_quickstart.ipynb) from this folder.
+
+```python
+import pandas as pd
+
+mvroc = pd.read_csv("mvroc_latest.csv")
+print(len(mvroc), "solutions")
+print(mvroc["provid"].nunique(), "asteroids")
+```
+
+The catalogue figures `nb_*.png` are written by [`gallery/prepare_figures.ipynb`](gallery/prepare_figures.ipynb).
+
+The catalogue columns are listed in the next section.
+
+## Catalogue columns
+
+The current catalogue has 183 columns. Values that belong to the asteroid are repeated on every solution of that asteroid. Values that belong to one fold are stored on that solution only.
 
 ### Identification
 
@@ -224,9 +301,6 @@ These values belong to the asteroid and are repeated on every solution. The esti
 | `D_km` | km | Diameter from `H_V` and `p_V`. |
 | `D_km_min`, `D_km_max` | km | Diameter range from the albedo bounds and the error of `H_V`. |
 | `rot_class` | | Rotation class of the asteroid: `NR`, `RR`, `FR`, `SFR` or `UFR`. It uses `D_km` and the shortest `p_rot_h`, at a density of 1.5 g/cm3. `UFR` requires more than 10 kPa, `SFR` more than 1 kPa and at most 10 kPa, `FR` a period shorter than 1 h, and `RR` a period shorter than 2.2 h with more than 1 hPa. The other asteroids are `NR`. |
-| `est_strength_pa` | Pa | Estimated cohesive strength required by the shortest period and the nominal diameter. It is a lower bound implied by the spin, not a measured maximum. An `NR` asteroid is stored as 1 Pa. |
-| `ab_ratio` | | Mean axis ratio `a/b` of the asteroid. A solution with a shapefit uses that ellipsoid ratio. A solution without a shapefit uses `10**(amp/2.5)` from its light-curve amplitude. |
-| `ab_source` | | `shapefit` when every solution used the fit, `amplitude` when every solution used the estimate, and `mixed` when both were used. |
 
 ### Dynamics
 
@@ -260,53 +334,6 @@ These values belong to the asteroid and are repeated on every solution. A missin
 | `g2026_period_lsm_hr` | h | Lomb–Scargle period of Greenstreet et al. (2026). |
 | `g2026_period_fourier_hr` | h | Fourier period of Greenstreet et al. (2026). |
 | `g2026_axial_elongation` | | Axial elongation of Greenstreet et al. (2026). |
-
-## How to read the catalogue
-
-`paper_figures.py`, run from this folder or from the notebook, writes the catalogue paper figures into `../paper/figs/nb_*.png`.
-The gallery figures are written by
-[`gallery/prepare_figures.ipynb`](gallery/prepare_figures.ipynb);
-run it from `gallery/` to write those figures into `gallery/`.
-
-Open [`mvroc_quickstart.ipynb`](mvroc_quickstart.ipynb) from this folder.
-
-```python
-import pandas as pd
-
-mvroc = pd.read_csv("mvroc_latest.csv")
-print(len(mvroc), "solutions")
-print(mvroc["provid"].nunique(), "asteroids")
-```
-
-## Figures
-
-| File | Content |
-|---|---|
-| `gallery/prepare_figures.ipynb` | Notebook that writes the gallery figures not drawn by the pipeline |
-| `gallery/vro-observations-hexbin.png` | Sky density of the Rubin observations and the MVROC asteroids |
-| `gallery/cummulative-distribution-observations.png` | Number of asteroids with at least N observations |
-| `gallery/orbital_distribution.png` | Orbital classes of all matched objects, the MOI and the MIC |
-| `gallery/mvroc_vs_literature_periods.png` | Catalogue periods against Greenstreet et al., Vavilov et al. and SBDB |
-| `gallery/mic_taxonomies.png` | Taxonomy plane of the MIC asteroids with one letter class |
-| `gallery/period_vs_diameter.png` | Rotation period against estimated diameter, with the cohesion curves of Vavilov et al. (2026). Fast rotators carry the diameter error, and each solution is drawn separately |
-| `gallery/nb_sample.png` | Sample properties of the MIC asteroids |
-| `gallery/nb_rotation.png` | Rotation periods and fitted amplitudes |
-| `gallery/nb_rotper_vs_H.png` | Rotation period against mean absolute magnitude in each band |
-| `gallery/nb_lightcurves.png` | Folded light curves of selected solutions |
-| `gallery/nb_shapes.png` | Shape-model fits of the retained solutions |
-| `gallery/nb_bands.png` | Mean absolute magnitudes by filter |
-| `gallery/nb_colors.png` | Colour distributions of the MIC solutions |
-| `gallery/nb_spectra.png` | Reflectance spectra of the colour classes |
-| `gallery/nb_taxonomy_a.png` | Taxonomic class against semimajor axis |
-| `gallery/nb_orbits.png` | Orbital distribution of the MIC and the librating asteroids |
-| `reports/tab_pipeline.tex` | LaTeX counts of the reduction |
-| `reports/pipeline.md` | Markdown version of the pipeline counts |
-| `reports/tab_fastrotators.tex` | Fast-rotator table body |
-| `reports/fastrotators.md` | Markdown version of the fast-rotator table |
-| `gallery/Medellin-VROC-team.webp` | Catalogue team |
-| `figures/folding_figures/` | Folding figures for public classification |
-| `figures/solution_figures/` | Solution figures for public classification |
-| `figures/solutions_data/` | Folding tables of the retained solution panels |
 
 -----
 [MVROC Team](https://github.com/seap-udea/MVROC) (2026-present)

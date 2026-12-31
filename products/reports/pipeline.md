@@ -11,7 +11,7 @@
 | FracCrossMatch | 98.58 |
 | RASky | 187 |
 | DecSky | +3 |
-| ReductionDate | 30 December 2026 |
+| ReductionDate | 31 December 2026 |
 | ObsReportDate | October 2026 |
 | ObsLastDate | July 2026 |
 | NumObsRows | 8,078,546 |
@@ -31,8 +31,8 @@
 | NumMOIs | 9,476 |
 | NumMOIMPC | 9,465 |
 | NumMOIObs | 2,377,612 |
-| NumFigures | 1,338 |
-| NumLitOnly | 300 |
+| NumFigures | 1,262 |
+| NumLitOnly | 224 |
 | NumMICs | 855 |
 | NumSols | 1,230 |
 | NumSolOne | 550 |
@@ -51,12 +51,12 @@
 | NumTaxClass | 196 |
 | NumTaxReliable | 138 |
 | NumTaxClassy | 717 |
-| NumGreenstreet | 56 |
-| NumGreenstreetSols | 106 |
-| NumSBDB | 23 |
-| NumSBDBSols | 33 |
-| NumLit | 79 |
-| NumNoLit | 776 |
+| NumGreenstreet | 0 |
+| NumGreenstreetSols | 0 |
+| NumSBDB | 0 |
+| NumSBDBSols | 0 |
+| NumLit | 0 |
+| NumNoLit | 855 |
 | NumOrbClass | 855 |
 | NumMBA | 806 |
 | FracMBA | 94.3 |
@@ -73,6 +73,6 @@
 | NumMOITrojans | 147 |
 | NumMOIHildas | 40 |
 | NumMICHildas | 3 |
-| EccTrojans | 0.2 |
-| IncTrojans | 32 |
-| EccHildas | 0.33 |
+| EccTrojans | 0.204 |
+| IncTrojans | 31.6 |
+| EccHildas | 0.335 |
