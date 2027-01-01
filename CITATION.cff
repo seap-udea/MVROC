@@ -2,19 +2,19 @@ cff-version: 1.2.0
 title: "Medellin VRO Catalogue"
 message: "If you use this catalogue, please cite it as below."
 type: dataset
-version: "2026.12.31"
-date-released: 2026-12-31
+version: "2027.01.01"
+date-released: 2027-01-01
 license: MIT
 repository-code: "https://github.com/seap-udea/MVROC"
 abstract: >-
-  Photometric and dynamical properties of 855 asteroids measured in the
+  Photometric and dynamical properties of 900 asteroids measured in the
   public Rubin observations reported to the Minor Planet Center. The current
   catalogue is products/mvroc_latest.csv. Each row is one retained rotation
   solution and includes the designation, the time span and number of
   measurements in each filter, the orbit, mean absolute magnitudes, colours,
   a photometric taxonomic class, the rotation period, shape fits, the
   estimated size, the resonance state, and physical properties from the JPL
-  Small-Body Database. This release contains 1,230 solutions.
+  Small-Body Database. This release contains 1,293 solutions.
 authors:
   - given-names: Jorge Iván
     family-names: Zuluaga Callejas

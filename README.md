@@ -87,7 +87,7 @@ Pipeline scripts run with cwd = `pipeline/` and write `outputs/`. Those stage ta
 
 ## Catalogue
 
-The current catalogue is [`products/mvroc_latest.csv`](products/mvroc_latest.csv). The reduction date is 31 December 2026. The catalogue table has 1,230 rows, one per rotation solution, covering 855 MIC asteroids.
+The current catalogue is [`products/mvroc_latest.csv`](products/mvroc_latest.csv). The reduction date is 1 January 2027. The catalogue table has 1,293 rows, one per rotation solution, covering 900 MIC asteroids.
 
 | Quantity | N |
 |---|---:|
@@ -96,20 +96,20 @@ The current catalogue is [`products/mvroc_latest.csv`](products/mvroc_latest.csv
 | Distinct MPC objects | 298,003 |
 | MOI VRO designations (*N*<sub>obs</sub> ≥ 100) | 9,476 |
 | MOI observations | 2,377,612 |
-| MIC objects | 855 |
-| Rotation solutions | 1,230 |
-| MIC with a Greenstreet flag | 56 |
-| MIC with an SBDB flag | 23 |
-| MIC with either literature flag | 79 |
-| MIC without a literature flag | 776 |
+| MIC objects | 900 |
+| Rotation solutions | 1,293 |
+| MIC with a Greenstreet flag | 0 |
+| MIC with an SBDB flag | 0 |
+| MIC with either literature flag | 0 |
+| MIC without a literature flag | 900 |
 | MOI objects in a resonance window | 584 |
 | MOI objects that librate | 238 |
-| MIC objects in a resonance window | 38 |
-| MIC objects that librate | 7 |
+| MIC objects in a resonance window | 53 |
+| MIC objects that librate | 14 |
 
-The measurements of the MIC run from 2025-04-22 to 2026-04-10. Each asteroid has between 100 and 769 measurements, with a median of 338. Periods run from 0.139 h to 44.11 h, with a median of 4.93 h. 550 asteroids have one solution, 240 have two, 60 have three and 5 have four. Of the 1,230 solutions, 220 have the colours required for taxonomy, and 196 of those receive a letter class. Shape fits were computed for the 434 solutions in class bands A and B.
+The measurements of the MIC run from 2025-04-22 to 2026-04-10. Each asteroid has between 100 and 769 measurements, with a median of 338. Periods run from 0.139 h to 44.11 h, with a median of 4.91 h. 582 asteroids have one solution, 250 have two, 61 have three and 7 have four. Of the 1,293 solutions, 311 have the colours required for taxonomy, and 271 of those receive a letter class. Shape fits were computed for the 434 solutions in class bands A and B.
 
-The MIC is dominated by kilometre and sub-kilometre main-belt asteroids: 806 of the 855 objects (94.3%) are MBA. The sample also includes 26 outer-belt, 11 inner-belt, 6 Mars-crossing, 2 Amor, 2 Jupiter Trojan and 2 trans-Neptunian objects.
+The MIC is dominated by kilometre and sub-kilometre main-belt asteroids: 848 of the 900 objects (94.2%) are MBA. The sample also includes 27 outer-belt, 11 inner-belt, 7 Mars-crossing, 3 Amor, 2 Jupiter Trojan and 2 trans-Neptunian objects.
 
 ## How to use the catalogue
 
