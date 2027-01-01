@@ -78,9 +78,8 @@ The folding folder uses these classes:
 | 3 | select-3 | 3 | Panel 3 shows a rotation. |
 | 4 | select-4 | 4 | Panel 4 shows a rotation. |
 | 5 | select-5 | 5 | Panel 5 shows a rotation. |
-| 8 | no-class | n | The figure was reviewed and no panel was selected. |
 
-The number is the panel. Mark `1` when the top panel folds well. Mark `2` when the first small panel folds well. Several panels of one figure may be marked. An object enters the MIC only when at least one of `1` to `5` is marked. `no-class` records that the figure was seen and rejected.
+The number is the panel. Mark `1` when the top panel folds well. Mark `2` when the first small panel folds well. Several panels of one figure may be marked. An object enters the MIC only when at least one of `1` to `5` is marked. A figure with no selected panel stays out of the MIC.
 
 ### Example with several selected panels
 
@@ -105,9 +104,12 @@ A second figure, 1981 US22, has two panels and both were selected:
 When the folding classification is finished, return to `MVROC/pipeline/` and run:
 
 ```bash
+python identifications.py prepare
 python mics_OI.py all
 python solutions.py all
 ```
+
+`identifications.py prepare` writes `outputs/foldings/foldings_identification.csv`. Each row is one folding panel. `folded` is 1 when that panel was selected, and 0 otherwise. A figure with no valid folding writes `folded` 0. `folded_probability` is 1.0 on every row. That table, `foldings.csv` and `foldings_data/` are the training set of the panel classifier. `python identifications.py classify` will later write the same table and the gallapp file from the folding tables. That step is not ready yet.
 
 `mics_OI.py` writes `outputs/mics/mics.csv`. `solutions.py` then writes one figure per retained solution in `outputs/solutions/solutions_figures/`, named `<provid>_S<solution_id>_solution.webp`.
 
@@ -144,7 +146,7 @@ Two rules are applied when the letters are stored. Optimally-fold always adds cl
 
 | Code | Class | Meaning |
 |---|---|---|
-| `e` | excluded | The solution is removed from the catalogue. Its figure and folding file are deleted. |
+| `e` | excluded | The solution is removed from the catalogue. Its figure is deleted. The folding table of the panel stays in `foldings_data/`. |
 | `u` | uncertain | The data do not decide whether a rotation is present. |
 | `r` | clustered | The observations fall in groups, often one group per band, sometimes because the rotation period is long. |
 | `c` | clean-fold | The brightness modulation is clear, and the errors and the point scatter are compatible with the harmonic fit. |
@@ -179,8 +181,11 @@ Two rules are applied when the letters are stored. Optimally-fold always adds cl
 When the solution classification is finished, return to `MVROC/pipeline/` and run:
 
 ```bash
+python classifications.py prepare
 python remics_OI.py all
 ```
+
+`classifications.py prepare` writes `outputs/solutions/solutions_classification.csv`. Each row is one retained solution, with the class string and `folding_classes_probability` 1 for this manual label. An unclassified figure leaves both values empty. That table and `foldings_data/` are the training set of the solution classifier. `python classifications.py classify` will later write the same table and the gallapp file from the folding tables. That step is not ready yet.
 
 A solution marked `e` leaves `solutions.csv`, and its figure is deleted. If every solution of an object is excluded, the object leaves `mics.csv`. The solutions that remain are written to `outputs/remics/remics.csv`.
 

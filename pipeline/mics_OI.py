@@ -135,10 +135,14 @@ def read_gallapp_multi(path):
     rows = []
     with open(path, encoding="utf-8") as handle:
         for line in handle:
-            line = line.strip()
-            if not line:
+            line = line.rstrip("\n")
+            if not line.strip():
                 continue
-            figure, classes = line.split("\t")
+            figure, _, classes = line.partition("\t")
+            figure = figure.strip()
+            classes = classes.strip()
+            if not figure:
+                continue
             rows.append(
                 {
                     "provid": provid_from_figure(figure),
@@ -362,10 +366,11 @@ def mvroc_mics_OI():
     # --> Single object: print its decision.
     if target.lower() != "all":
         match = classified[classified["provid"] == target]
-        if match.empty:
-            raise SystemExit(f"Provid not found in {GALLAPP_MULTI}: {target}")
-        classes = str(match.iloc[-1]["classes"])
+        # A figure with no gallapp line has no selected panel.
+        classes = "" if match.empty else str(match.iloc[-1]["classes"])
         panels = folding_panels(foldings, target)
+        if panels.empty:
+            raise SystemExit(f"Provid not found in {FOLDINGS_CSV}: {target}")
         if target not in periodograms.index:
             raise SystemExit(f"Provid not found in {PERIODOGRAMS_CSV}: {target}")
         info = periodograms.loc[target]

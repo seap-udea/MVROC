@@ -6,6 +6,8 @@ __pycache__/
 test_dev
 **/contrib/**
 **/data/*
+!products/data/
+!products/data/**
 **/output/*
 **/*.err
 **/*.log

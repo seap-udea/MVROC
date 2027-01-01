@@ -196,14 +196,14 @@ file named `photometry.*`.
 | 7 | `periodograms` | photometry = mois + states + crossmatches | `outputs/periodograms/periodograms.csv`, `periodograms_figures/*_periodogram.webp`, `periodograms.log` |
 | 8 | `foldings` | `outputs/periodograms/periodograms.csv` + photometry | `outputs/foldings/foldings.csv`, `foldings_figures/*_folding.webp`, `foldings_data/*_P*_folding.csv`, `foldings.log` |
 | 9 | `mics` | `outputs/foldings/foldings_figures/.gallapp_multi`, `outputs/foldings/foldings.csv`, `outputs/periodograms/periodograms.csv` | `outputs/mics/mics.csv`, `mics.log` |
-| 10 | `solutions` | `outputs/mics/mics.csv`, `outputs/orbits/orbits.csv` + photometry | `outputs/solutions/solutions.csv`, `solutions_figures/*_S*_solution.webp`, `solutions_data/*_S*_folding.csv`, `solutions.log` |
+| 10 | `solutions` | `outputs/mics/mics.csv`, `outputs/orbits/orbits.csv` + photometry | `outputs/solutions/solutions.csv`, `solutions_figures/*_S*_solution.webp`, `solutions.log` |
 | 11 | `remics` | `outputs/solutions/solutions.csv`, `outputs/solutions/solutions_figures/.gallapp_multi`, `outputs/solutions/solutions_figures/.gallapp_classes`, `outputs/mics/mics.csv` | `outputs/remics/remics.csv`, `outputs/remics/remics_classes_*/`, rewritten `solutions.csv` and `mics.csv`, `remics.log` |
 | 12 | `taxonomies` | `outputs/solutions/solutions.csv` (colors `g-r`, `r-i`, `i-z`) | `outputs/taxonomies/taxonomies.csv`, `taxonomies_figures/*_taxonomy.webp`, `taxonomies.log` |
 | 13 | `shapefits` | `outputs/remics/remics.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/solutions/solutions.csv` + photometry | `outputs/shapefits/shapefits.csv`, `shapefits_figures/*_S*_shapefits.webp`, `shapefits.log` |
 | 14 | `sizes` | `outputs/shapefits/shapefits.csv`, `outputs/taxonomies/taxonomies.csv`, `inputs/taxclass-albedos.csv` + photometry | `outputs/sizes/sizes.csv`, `sizes.log` |
 | 15 | `dynamics` | `outputs/mois/mois.parquet` or `outputs/mics/mics.csv`, `outputs/orbits/orbits.csv`, JPL Horizons (planets) | `outputs/dynamics/dynamics_mois.csv` or `dynamics_mics.csv`, `libration_states_<sample>/<resonance>.csv`, `dynamics_figures/*_dynamics.webp`, `dynamics.log` |
 | 16 | `mvroc` | `outputs/solutions/solutions.csv`, `outputs/remics/remics.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/shapefits/shapefits.csv`, `outputs/sizes/sizes.csv`, `outputs/mics/mics.csv`, `outputs/periodograms/periodograms.csv`, `outputs/orbits/orbits.csv`, `outputs/classification/classification.csv`, `outputs/crossmatches/crossmatches.csv`, `outputs/legacy/legacy.csv`, photometry | `outputs/mvroc/mvroc.csv`, `mvroc.log` |
-| 17 | `products` | `outputs/mvroc/mvroc.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/classification/classification.csv`, `outputs/orbits/orbits.csv`, `outputs/mois/mois.parquet`, `outputs/mics/mics.csv`, `outputs/dynamics/dynamics_mois.csv`, `outputs/dynamics/dynamics_mics.csv`, `outputs/foldings/foldings_figures/`, `outputs/solutions/solutions_figures/`, `outputs/solutions/solutions_data/` | `../products/reports/tab_pipeline.tex`, `../products/reports/pipeline.md`, `../products/reports/tab_fastrotators.tex`, `../products/reports/fastrotators.md`, `../products/figures/folding_figures/`, `../products/figures/solution_figures/`, `../products/figures/solutions_data/`, `../products/releases/mvroc_YYYYMMDD.csv`, `../products/mvroc_latest.csv`, `../products/mvroc_quickstart.ipynb`, `outputs/products/products.log` |
+| 17 | `products` | `outputs/mvroc/mvroc.csv`, `outputs/taxonomies/taxonomies.csv`, `outputs/classification/classification.csv`, `outputs/orbits/orbits.csv`, `outputs/mois/mois.parquet`, `outputs/mics/mics.csv`, `outputs/dynamics/dynamics_mois.csv`, `outputs/dynamics/dynamics_mics.csv`, `outputs/foldings/foldings_figures/`, `outputs/foldings/foldings_data/`, `outputs/foldings/foldings.csv`, `outputs/foldings/foldings_identification.csv`, `outputs/solutions/solutions.csv`, `outputs/solutions/solutions_figures/`, `outputs/solutions/solutions_classification.csv` | `../products/reports/tab_pipeline.tex`, `../products/reports/pipeline.md`, `../products/reports/tab_fastrotators.tex`, `../products/reports/fastrotators.md`, `../products/figures/folding_figures/`, `../products/figures/solution_figures/`, `../products/data/foldings_data/`, `../products/data/foldings.csv`, `../products/data/solutions.csv`, `../products/data/foldings_identification.csv`, `../products/data/solutions_classification.csv`, `../products/releases/mvroc_YYYYMMDD.csv`, `../products/mvroc_latest.csv`, `../products/mvroc_quickstart.ipynb`, `outputs/products/products.log` |
 
 `crossmatches`, `orbits`, `classification`, `states`, `mois`, `legacy` and `mics` have drivers.
 Column schemas still apply (Appendix A).
@@ -325,9 +325,8 @@ the solution.
 
 and writes:
 
-- `outputs/solutions/solutions.csv` (one row per retained solution)
+- `outputs/solutions/solutions.csv` (one row per retained solution, with the folding-data file name)
 - `outputs/solutions/solutions_figures/<provid>_S<solution_id>_solution.webp`
-- `outputs/solutions/solutions_data/<provid>_S<n>_folding.csv`
 - `outputs/solutions/solutions.log`
 
 **`taxonomies.py`** reads:
@@ -400,7 +399,11 @@ circulating. It writes:
 - `../products/reports/tab_fastrotators.tex` and `../products/reports/fastrotators.md` (fast-rotator table)
 - `../products/figures/folding_figures/` (copy of `outputs/foldings/foldings_figures/`)
 - `../products/figures/solution_figures/` (copy of `outputs/solutions/solutions_figures/`)
-- `../products/figures/solutions_data/` (copy of `outputs/solutions/solutions_data/`)
+- `../products/data/foldings_data/` (copy of `outputs/foldings/foldings_data/`)
+- `../products/data/foldings.csv` (copy of `outputs/foldings/foldings.csv`)
+- `../products/data/solutions.csv` (copy of `outputs/solutions/solutions.csv`)
+- `../products/data/foldings_identification.csv`
+- `../products/data/solutions_classification.csv`
 - `../products/releases/mvroc_YYYYMMDD.csv` (catalogue release of that day)
 - `../products/mvroc_latest.csv` (symbolic link to the latest release)
 - `../products/RELEASE.md` (yields of the latest release)
@@ -1128,6 +1131,7 @@ Also written under `outputs/foldings/`:
 
 - `foldings_figures/<provid>_folding.webp` — folding figure
 - `foldings_data/<provid>_P<panel>_folding.csv` — phase, color-corrected H, H error and filter of one plotted solution. Panel 1 is the first `foldings.csv` row of that asteroid. `python foldings.py all data` writes these files from the periods already stored in `foldings.csv`, without rewriting the classification.
+- `foldings_identification.csv` — written by `identifications.py prepare`. One row per folding panel, with `folded` and `folded_probability`.
 - `foldings.log` — mirrored stdout
 
 ---
@@ -1177,6 +1181,7 @@ Final folded solutions for retained mics periods. **One row per solution.**
 |--------|---------|
 | `provid` | Asteroid name |
 | `solution_id` | Id from `mics.solutions` |
+| `folding_data` | Folding table of that solution, e.g. `1981_US22_P1_folding.csv` |
 | `p_rot_h` | Rotation period (h) |
 | `baseline_d` | Time span of the observations that enter the fold (d) |
 | `baseline_porb` | That span in units of the orbital period |
@@ -1198,8 +1203,8 @@ Final folded solutions for retained mics periods. **One row per solution.**
 Also written under `outputs/solutions/`:
 
 - `solutions_figures/<provid>_S<solution_id>_solution.webp` — one folded figure per solution
-- `solutions_data/<provid>_S<n>_folding.csv` — copy of the folding-data file of each retained panel. The first retained panel is S1, even when that panel is not P1. The columns are the same as `foldings_data`: phase, H, H_err and filt.
 - `solutions.log` — mirrored stdout
+- `solutions_classification.csv` — written by `classifications.py prepare`. One row per retained solution, with `folding_data`, `folding_classes` and `folding_classes_probability`.
 
 ---
 
@@ -1359,7 +1364,12 @@ repository root.
 | `products/reports/fastrotators.md` | Markdown version of `tab_fastrotators.tex` |
 | `products/figures/folding_figures/` | Folding figures and gallapp class files for public classification |
 | `products/figures/solution_figures/` | Solution figures and gallapp class files for public classification |
-| `products/figures/solutions_data/` | Folding tables of the retained solution panels |
+| `products/data/foldings_data/` | Folding tables of every panel |
+| `products/data/foldings.csv` | Folding table, one row per panel |
+| `products/data/solutions.csv` | Solution table, one row per retained solution |
+| `products/data/foldings_identification.csv` | `folded` 1 or 0 for each folding panel, and `folded_probability` 1.0 |
+| `products/data/solutions_classification.csv` | Class string of each retained solution, and `folding_classes_probability` |
+| `products/data/read_training_data.ipynb` | Loads folding panels and retained solutions, plots the folded curve and shows the table row |
 | `products/releases/mvroc_YYYYMMDD.csv` | Catalogue release named with the products date |
 | `products/mvroc_latest.csv` | Symbolic link to the latest dated release |
 | `products/RELEASE.md` | Yields of the latest release, rewritten by `products.py` |

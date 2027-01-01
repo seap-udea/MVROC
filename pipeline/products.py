@@ -14,7 +14,8 @@ Usage (always from the pipeline/ directory):
 Reads the catalogue already written by the pipeline. Writes the public
 products under ../products/: the LaTeX reports and their markdown versions
 in reports/, the folding and solution figures used for public classification,
-the retained folding tables in figures/solutions_data/, a dated catalogue
+every folding table in data/foldings_data/, foldings.csv, solutions.csv,
+the identification and classification tables in data/, a dated catalogue
 release, mvroc_latest.csv, RELEASE.md and mvroc_quickstart.ipynb.
 The gallery figures orbital_distribution.png, mvroc_vs_literature_periods.png,
 mic_taxonomies.png and period_vs_diameter.png are drawn by
@@ -109,11 +110,21 @@ MICS_CSV = mv.MICS_CSV
 DYNAMICS_MOIS_CSV = "outputs/dynamics/dynamics_mois.csv"
 DYNAMICS_MICS_CSV = "outputs/dynamics/dynamics_mics.csv"
 FOLDING_FIGURES = "outputs/foldings/foldings_figures"
+FOLDING_DATA = "outputs/foldings/foldings_data"
 SOLUTION_FIGURES = "outputs/solutions/solutions_figures"
-SOLUTION_DATA = "outputs/solutions/solutions_data"
+FOLDINGS_CSV = "outputs/foldings/foldings.csv"
+IDENTIFICATION_CSV = "outputs/foldings/foldings_identification.csv"
+CLASSIFICATION_TABLE = "outputs/solutions/solutions_classification.csv"
 PUBLIC_FOLDING_FIGURES = f"{FIGURES_DIR}/folding_figures"
 PUBLIC_SOLUTION_FIGURES = f"{FIGURES_DIR}/solution_figures"
 PUBLIC_SOLUTION_DATA = f"{FIGURES_DIR}/solutions_data"
+PUBLIC_FIGURES_FOLDING_DATA = f"{FIGURES_DIR}/foldings_data"
+PUBLIC_DATA_DIR = f"{PRODUCTS_DIR}/data"
+PUBLIC_TRAINING_FOLDING_DATA = f"{PUBLIC_DATA_DIR}/foldings_data"
+PUBLIC_FOLDINGS_CSV = f"{PUBLIC_DATA_DIR}/foldings.csv"
+PUBLIC_SOLUTIONS_CSV = f"{PUBLIC_DATA_DIR}/solutions.csv"
+PUBLIC_IDENTIFICATION = f"{PUBLIC_DATA_DIR}/foldings_identification.csv"
+PUBLIC_CLASSIFICATION = f"{PUBLIC_DATA_DIR}/solutions_classification.csv"
 UPSTREAM_FILES = [
     MVROC_CSV,
     mc.CLASSIFICATION_CSV,
@@ -128,6 +139,9 @@ UPSTREAM_FILES = [
     STATES_PARQUET,
     mv.OBSERVATIONS_PARQUET,
     GALLAPP_MULTI,
+    FOLDINGS_CSV,
+    IDENTIFICATION_CSV,
+    CLASSIFICATION_TABLE,
 ]
 SKY_FIGURE = "gallery/vro-observations-hexbin.png"
 GALLERY_FIGURES = [
@@ -184,7 +198,7 @@ RELEASE_TABLE = [
     ("MIC with either literature flag", "NumLit"),
     ("MIC without a literature flag", "NumNoLit"),
 ]
-UPSTREAM_DIRS = [FOLDING_FIGURES, SOLUTION_FIGURES, SOLUTION_DATA]
+UPSTREAM_DIRS = [FOLDING_FIGURES, SOLUTION_FIGURES, FOLDING_DATA]
 
 # ---------------------------------------------------------------------------
 # Orbital-class histogram
@@ -2864,7 +2878,7 @@ def write_read_notebook():
     """Write the quickstart notebook that reads the latest catalogue.
 
     The notebook lives in ../products/, next to mvroc_latest.csv. It reads
-    that catalogue and the folded photometry in figures/solutions_data/,
+    that catalogue and the folded photometry in data/foldings_data/,
     and it draws the example figures in the notebook. It does not write PNG files.
 
     Returns
@@ -2901,19 +2915,19 @@ def write_read_notebook():
             "language_info": {"name": "python", "pygments_lexer": "ipython3"},
         },
         "cells": [
-            markdown('# MVROC quickstart\n\nOpen this notebook from `products/`.\n\nThese files must be available in that folder:\n\n- `mvroc_latest.csv`: current catalogue. Each row is one retained rotation solution. Column meanings are in `README.md`.\n- `figures/solutions_data/`: folded photometry of each retained solution. The file name is `<provid>_S<solution_id>_folding.csv`, with spaces in the designation replaced by underscores. Each file has the columns `phase`, `H`, `H_err` and `filt`.\n\nThe figures below are shown in the notebook. They are not written to image files.\n'),
+            markdown('# MVROC quickstart\n\nOpen this notebook from `products/`.\n\nThese files must be available in that folder:\n\n- `mvroc_latest.csv`: current catalogue. Each row is one retained rotation solution. Column meanings are in `README.md`.\n- `data/foldings_data/`: folded photometry of every folding panel. The file of a retained solution is named in the catalogue column `folding_data` when that column is present. Otherwise the file name is `<provid>_P<solution_id>_folding.csv`, with spaces in the designation replaced by underscores. Each file has the columns `phase`, `H`, `H_err` and `filt`.\n- `data/foldings_identification.csv` and `data/solutions_classification.csv`: training labels of the folding panels and of the retained solutions.\n\nThe figures below are shown in the notebook. They are not written to image files.\n'),
             code('import matplotlib.pyplot as plt\nimport pandas as pd\n\nmvroc = pd.read_csv("mvroc_latest.csv")\nprint(len(mvroc), "solutions")\nprint(mvroc["provid"].nunique(), "asteroids")\nmvroc.head()\n'),
             code('mvroc[["provid", "solution_id", "p_rot_h", "orbit_class", "taxonomy_lsst"]].head()\n'),
             markdown('## Sample\n\nOne asteroid can contribute more than one solution. The orbital class is counted once per asteroid.\n'),
             code('objects = mvroc.drop_duplicates("provid")\nprint("period [h]:", mvroc["p_rot_h"].min(), "to", mvroc["p_rot_h"].max())\nobjects["orbit_class"].value_counts()\n'),
             markdown('## Rotation period and absolute magnitude\n\nEach panel is one filter. The dashed line is 2.2 h.\n'),
-            code('fig, axes = plt.subplots(2, 3, figsize=(11, 6.4), sharex=True, sharey=True)\ncolors = {"u": "purple", "g": "seagreen", "r": "red", "i": "goldenrod", "z": "saddlebrown", "y": "dimgray"}\nfor ax, band in zip(axes.flat, "ugrizy"):\n    sample = mvroc[mvroc[f"H_{band}"].notna()]\n    ax.scatter(sample[f"H_{band}"], sample["p_rot_h"], s=5, color=colors[band], alpha=0.7)\n    ax.axhline(2.2, color="black", ls="--", lw=1)\n",    ax.set_yscale("log")\n    ax.set_title(f"{band}: {len(sample)} solutions")\nfor ax in axes[:, 0]:\n    ax.set_ylabel("Rotation period [h]")\nfor ax in axes[1, :]:\n    ax.set_xlabel("Mean absolute magnitude [mag]")\naxes[0, 0].set_xlim(8, 25)\nfig.tight_layout()\nplt.show()\n'),
+            code('fig, axes = plt.subplots(2, 3, figsize=(11, 6.4), sharex=True, sharey=True)\ncolors = {"u": "purple", "g": "seagreen", "r": "red", "i": "goldenrod", "z": "saddlebrown", "y": "dimgray"}\nfor ax, band in zip(axes.flat, "ugrizy"):\n    sample = mvroc[mvroc[f"H_{band}"].notna()]\n    ax.scatter(sample[f"H_{band}"], sample["p_rot_h"], s=5, color=colors[band], alpha=0.7)\n    ax.axhline(2.2, color="black", ls="--", lw=1)\n    ax.set_yscale("log")\n    ax.set_title(f"{band}: {len(sample)} solutions")\nfor ax in axes[:, 0]:\n    ax.set_ylabel("Rotation period [h]")\nfor ax in axes[1, :]:\n    ax.set_xlabel("Mean absolute magnitude [mag]")\naxes[0, 0].set_xlim(8, 25)\nfig.tight_layout()\nplt.show()\n'),
             markdown('## Shape-model fits\n\nOnly solutions with both a contact-binary fit and an ellipsoid fit are drawn. A solution is counted with the model that has the smaller reduced chi-square.\n'),
-            code('fit = mvroc.dropna(subset=["chi_r_ell", "chi_r_sph"])\nellipsoid = fit[fit["chi_r_sph"] > fit["chi_r_ell"]]\nbinary = fit[fit["chi_r_ell"] > fit["chi_r_sph"]]\n\nfig, axes = plt.subplots(1, 3, figsize=(12, 3.8))\naxes[0].hist(ellipsoid["a_over_b"], bins=20, color="steelblue", edgecolor="black", lw=0.4)\naxes[0].set_xlabel("Ellipsoid axis ratio a/b")\naxes[0].set_ylabel("Solutions")\naxes[0].set_title(f"Ellipsoid preferred ({len(ellipsoid)})")\n\naxes[1].hist(binary["q_sph"], bins=20, color="darkorange", edgecolor="black", lw=0.4)\naxes[1].set_xlabel("Contact-binary radius ratio q")\naxes[1].set_title(f"Contact binary preferred ({len(binary)})")\n\naxes[2].scatter(ellipsoid["chi_r_ell"], ellipsoid["chi_r_sph"], s=10, color="steelblue", alpha=0.65, label="Ellipsoid")\naxes[2].scatter(binary["chi_r_ell"], binary["chi_r_sph"], s=10, color="darkorange", alpha=0.65, label="Contact binary")\naxes[2].plot([0.5, 250], [0.5, 250], color="black", ls="--", lw=1)\n",axes[2].set_xscale("log")\naxes[2].set_yscale("log")\naxes[2].set_xlim(0.5, 250)\naxes[2].set_ylim(0.5, 250)\naxes[2].set_xlabel("Ellipsoid reduced chi-square")\naxes[2].set_ylabel("Contact-binary reduced chi-square")\naxes[2].legend()\nfig.tight_layout()\nplt.show()\n'),
+            code('fit = mvroc.dropna(subset=["chi_r_ell", "chi_r_sph"])\nellipsoid = fit[fit["chi_r_sph"] > fit["chi_r_ell"]]\nbinary = fit[fit["chi_r_ell"] > fit["chi_r_sph"]]\n\nfig, axes = plt.subplots(1, 3, figsize=(12, 3.8))\naxes[0].hist(ellipsoid["a_over_b"], bins=20, color="steelblue", edgecolor="black", lw=0.4)\naxes[0].set_xlabel("Ellipsoid axis ratio a/b")\naxes[0].set_ylabel("Solutions")\naxes[0].set_title(f"Ellipsoid preferred ({len(ellipsoid)})")\n\naxes[1].hist(binary["q_sph"], bins=20, color="darkorange", edgecolor="black", lw=0.4)\naxes[1].set_xlabel("Contact-binary radius ratio q")\naxes[1].set_title(f"Contact binary preferred ({len(binary)})")\n\naxes[2].scatter(ellipsoid["chi_r_ell"], ellipsoid["chi_r_sph"], s=10, color="steelblue", alpha=0.65, label="Ellipsoid")\naxes[2].scatter(binary["chi_r_ell"], binary["chi_r_sph"], s=10, color="darkorange", alpha=0.65, label="Contact binary")\naxes[2].plot([0.5, 250], [0.5, 250], color="black", ls="--", lw=1)\naxes[2].set_xscale("log")\naxes[2].set_yscale("log")\naxes[2].set_xlim(0.5, 250)\naxes[2].set_ylim(0.5, 250)\naxes[2].set_xlabel("Ellipsoid reduced chi-square")\naxes[2].set_ylabel("Contact-binary reduced chi-square")\naxes[2].legend()\nfig.tight_layout()\nplt.show()\n'),
             markdown('## Orbital distribution and resonances\n\nEach point is one asteroid with semimajor axis below 5.6 au. The color is the catalogue taxonomy `taxonomy_size`. Stars mark the librating asteroids. The dotted lines are the main resonance locations.\n'),
-            code('inside = objects[objects["a"] < 5.6]\nlibrating = inside[inside["state"] == "librating"]\nresonances = {"3:1": 2.501, "5:2": 2.825, "7:3": 2.957, "2:1": 3.278, "3:2": 3.970, "1:1": 5.203}\ncolors = {"C": "blue", "B": "gold", "X": "seagreen", "D": "saddlebrown", "L": "orchid",\n          "S": "orangered", "Q": "olive", "A": "darkgreen", "V": "purple", "M": "darkorange", "K": "skyblue"}\n\nfig, axes = plt.subplots(2, 1, figsize=(9, 7), sharex=True)\nfor ax, column, label in zip(axes, ["e", "incl"], ["Eccentricity", "Inclination [deg]"]):\n    for cls, color in colors.items():\n        part = inside[inside["taxonomy_size"] == cls]\n        ax.scatter(part["a"], part[column], s=12, color=color, alpha=0.8, label=cls if ax is axes[0] else None)\n    ax.scatter(librating["a"], librating[column], s=80, marker="*",\n               c=[colors[cls] for cls in librating["taxonomy_size"]],\n               edgecolor="black", linewidth=0.4, label="Librating" if ax is axes[0] else None)\n",    for value in resonances.values():\n        ax.axvline(value, color="gray", ls=":", lw=1)\n    ax.set_ylabel(label)\nfor name, value in resonances.items():\n    axes[0].text(value, 1.01, name, ha="center", fontsize=8, transform=axes[0].get_xaxis_transform())\naxes[0].legend(ncol=6)\naxes[1].set_xlabel("Semimajor axis [au]")\nfig.tight_layout()\nplt.show()\n'),
+            code('inside = objects[objects["a"] < 5.6]\nlibrating = inside[inside["state"] == "librating"]\nresonances = {"3:1": 2.501, "5:2": 2.825, "7:3": 2.957, "2:1": 3.278, "3:2": 3.970, "1:1": 5.203}\ncolors = {"C": "blue", "B": "gold", "X": "seagreen", "D": "saddlebrown", "L": "orchid",\n          "S": "orangered", "Q": "olive", "A": "darkgreen", "V": "purple", "M": "darkorange", "K": "skyblue"}\n\nfig, axes = plt.subplots(2, 1, figsize=(9, 7), sharex=True)\nfor ax, column, label in zip(axes, ["e", "incl"], ["Eccentricity", "Inclination [deg]"]):\n    for cls, color in colors.items():\n        part = inside[inside["taxonomy_size"] == cls]\n        ax.scatter(part["a"], part[column], s=12, color=color, alpha=0.8, label=cls if ax is axes[0] else None)\n    ax.scatter(librating["a"], librating[column], s=80, marker="*",\n               c=[colors[cls] for cls in librating["taxonomy_size"]],\n               edgecolor="black", linewidth=0.4, label="Librating" if ax is axes[0] else None)\n    for value in resonances.values():\n        ax.axvline(value, color="gray", ls=":", lw=1)\n    ax.set_ylabel(label)\nfor name, value in resonances.items():\n    axes[0].text(value, 1.01, name, ha="center", fontsize=8, transform=axes[0].get_xaxis_transform())\naxes[0].legend(ncol=6)\naxes[1].set_xlabel("Semimajor axis [au]")\nfig.tight_layout()\nplt.show()\n'),
             markdown('## Folded light curve\n\nThis cell reads one folding table and plots the observations against rotation phase. It does not draw the harmonic fit. Change `provid` and `solution_id` to plot another solution.\n'),
-            code('provid = "1981 US22"\nsolution_id = 1\nfolding_csv = f"figures/solutions_data/{provid.replace(\' \', \'_\')}_S{solution_id}_folding.csv"\nfold = pd.read_csv(folding_csv)\ncolors = {"u": "purple", "g": "seagreen", "r": "red", "i": "goldenrod", "z": "saddlebrown", "y": "dimgray"}\n\nfig, ax = plt.subplots(figsize=(8, 4.2))\nfor band, part in fold.groupby("filt"):\n    ax.errorbar(part["phase"], part["H"], yerr=part["H_err"], fmt=".", ms=4,\n                color=colors.get(band, "gray"), ecolor="lightgray", elinewidth=0.6, label=band)\n",ax.invert_yaxis()\nax.set_xlim(0, 1)\nax.set_xlabel("Rotation phase")\nax.set_ylabel("Absolute magnitude H")\nax.set_title(f"{provid}  S{solution_id}")\nax.legend(title="Filter", ncol=3)\nfig.tight_layout()\nplt.show()\n'),
+            code('provid = "1981 US22"\nsolution_id = 1\nrow = mvroc[(mvroc["provid"] == provid) & (mvroc["solution_id"] == solution_id)].iloc[0]\nfolding_name = row["folding_data"] if "folding_data" in mvroc.columns else f"{provid.replace(\' \', \'_\')}_P{solution_id}_folding.csv"\nfolding_csv = f"data/foldings_data/{folding_name}"\nfold = pd.read_csv(folding_csv)\ncolors = {"u": "purple", "g": "seagreen", "r": "red", "i": "goldenrod", "z": "saddlebrown", "y": "dimgray"}\n\nfig, ax = plt.subplots(figsize=(8, 4.2))\nfor band, part in fold.groupby("filt"):\n    ax.errorbar(part["phase"], part["H"], yerr=part["H_err"], fmt=".", ms=4,\n                color=colors.get(band, "gray"), ecolor="lightgray", elinewidth=0.6, label=band)\nax.invert_yaxis()\nax.set_xlim(0, 1)\nax.set_xlabel("Rotation phase")\nax.set_ylabel("Absolute magnitude H")\nax.set_title(f"{provid}  S{solution_id}")\nax.legend(title="Filter", ncol=3)\nfig.tight_layout()\nplt.show()\n'),
         ],
     }
     with open(NOTEBOOK_FILE, "w", encoding="utf-8") as handle:
@@ -2958,8 +2972,14 @@ def mvroc_products():
         Folding figures and their gallapp classification files.
     outputs/solutions/solutions_figures/
         Solution figures and their gallapp classification files.
-    outputs/solutions/solutions_data/
-        Folding tables of the retained solution panels.
+    outputs/foldings/foldings_data/
+        Folding tables of every panel.
+    outputs/foldings/foldings.csv
+        One row per folding panel.
+    outputs/foldings/foldings_identification.csv
+        Manual identification of each folding panel.
+    outputs/solutions/solutions_classification.csv
+        Manual classification of each retained solution.
     outputs/solutions/solutions.csv, outputs/taxonomies/taxonomies.csv
         Solutions and taxonomic classes counted in the pipeline report.
     outputs/crossmatches/crossmatches.csv, outputs/states/states.parquet
@@ -2979,8 +2999,16 @@ def mvroc_products():
         Public copy of the folding figures.
     ../products/figures/solution_figures/
         Public copy of the solution figures.
-    ../products/figures/solutions_data/
-        Public copy of the retained folding tables.
+    ../products/data/foldings_data/
+        Public copy of every folding table.
+    ../products/data/foldings.csv
+        Training copy of the folding table.
+    ../products/data/solutions.csv
+        Training copy of the solution table.
+    ../products/data/foldings_identification.csv
+        Training copy of the folding identification table.
+    ../products/data/solutions_classification.csv
+        Training copy of the solution classification table.
     ../products/releases/mvroc_YYYYMMDD.csv
         Catalogue release dated with the day of this run.
     ../products/mvroc_latest.csv
@@ -3013,6 +3041,7 @@ def mvroc_products():
     os.makedirs(OUT_DIR, exist_ok=True)
     os.makedirs(GALLERY_DIR, exist_ok=True)
     os.makedirs(FIGURES_DIR, exist_ok=True)
+    os.makedirs(PUBLIC_DATA_DIR, exist_ok=True)
     os.makedirs(RELEASES_DIR, exist_ok=True)
     os.makedirs(REPORTS_DIR, exist_ok=True)
     log = open(LOG_FILE, "a", encoding="utf-8")
@@ -3032,11 +3061,23 @@ def mvroc_products():
     n_folding = copy_figure_dir(FOLDING_FIGURES, PUBLIC_FOLDING_FIGURES)
     print("Copying solution figures ...")
     n_solution = copy_figure_dir(SOLUTION_FIGURES, PUBLIC_SOLUTION_FIGURES)
-    print("Copying solution data ...")
-    n_solution_data = copy_figure_dir(SOLUTION_DATA, PUBLIC_SOLUTION_DATA)
+    print("Copying folding data ...")
+    n_training_data = copy_figure_dir(FOLDING_DATA, PUBLIC_TRAINING_FOLDING_DATA)
+    shutil.copy2(FOLDINGS_CSV, PUBLIC_FOLDINGS_CSV)
+    shutil.copy2(SOLUTIONS_CSV, PUBLIC_SOLUTIONS_CSV)
+    shutil.copy2(IDENTIFICATION_CSV, PUBLIC_IDENTIFICATION)
+    shutil.copy2(CLASSIFICATION_TABLE, PUBLIC_CLASSIFICATION)
+    if os.path.isdir(PUBLIC_SOLUTION_DATA):
+        shutil.rmtree(PUBLIC_SOLUTION_DATA)
+    if os.path.isdir(PUBLIC_FIGURES_FOLDING_DATA):
+        shutil.rmtree(PUBLIC_FIGURES_FOLDING_DATA)
     print(f"Folding figures: {n_folding} -> {PUBLIC_FOLDING_FIGURES}")
     print(f"Solution figures: {n_solution} -> {PUBLIC_SOLUTION_FIGURES}")
-    print(f"Solution data: {n_solution_data} -> {PUBLIC_SOLUTION_DATA}")
+    print(f"Folding data: {n_training_data} -> {PUBLIC_TRAINING_FOLDING_DATA}")
+    print(f"Foldings: {PUBLIC_FOLDINGS_CSV}")
+    print(f"Solutions: {PUBLIC_SOLUTIONS_CSV}")
+    print(f"Identification: {PUBLIC_IDENTIFICATION}")
+    print(f"Classification: {PUBLIC_CLASSIFICATION}")
 
     # --> Dated catalogue release and the link to the latest file.
     for stale in STALE_PRODUCTS:

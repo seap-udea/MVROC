@@ -82,8 +82,10 @@ python legacy.py all
 python periodograms.py all quiet nproc=4
 python foldings.py all quiet
 python foldings.py all data quiet
+python identifications.py prepare
 python mics_OI.py all
 python solutions.py all
+python classifications.py prepare
 python remics_OI.py all
 python taxonomies.py all
 python shapefits.py all quiet nproc=4
@@ -96,7 +98,7 @@ python products.py all
 
 `periodograms.py` is the long stage. `nproc=4` runs four asteroids at a time. `quiet` prints only the asteroid name and the elapsed time. The stage log keeps the full text.
 
-`mics_OI.py` and `remics_OI.py` read the visual classification of the folding and solution figures. Those files come with the downloaded outputs. A rerun that rebuilds the figures needs that classification again before the catalogue stages.
+`mics_OI.py` and `remics_OI.py` read the visual classification of the folding and solution figures. `identifications.py prepare` writes the panel labels in `outputs/foldings/foldings_identification.csv`. `classifications.py prepare` writes the solution labels in `outputs/solutions/solutions_classification.csv`. Those files come with the downloaded outputs. A rerun that rebuilds the figures needs that classification again before the catalogue stages. `identifications.py classify` and `classifications.py classify` are not ready yet.
 
 Each run appends to `outputs/<stage>/<stage>.csv` and skips an object that is already present. Add `force` to recompute it:
 
@@ -127,7 +129,7 @@ The pipeline is sequential. Each driver reads earlier outputs only.
 inputs
   → crossmatches → orbits → classification → states → mois
   → legacy
-  → periodograms → foldings → mics → solutions → remics
+  → periodograms → foldings → identifications → solutions → classifications
   → taxonomies → shapefits → sizes → dynamics → mvroc → products
 ```
 
@@ -143,9 +145,9 @@ Object counts, times and disk sizes are those of the reduction of 30 December 20
 | 6 | `legacy` | `legacy.py` | 9,476 | 5.1 min (32 ms/object) | 2 files, 596 kB, 298 kB/file | SBDB physical properties and published VRO periods of the MOI; needs `mois.parquet`, `crossmatches.csv` and the literature tables; writes `legacy.csv` |
 | 7 | `periodograms` | `periodograms.py` | 9,454 | ~87 h (33,000 ms/object) | 9,456 files, 504.1 MB, 54.6 kB/file | needs photometry (mois + states + crossmatches); writes `periodograms.csv` and one periodogram figure per object |
 | 8 | `foldings` | `foldings.py` | 8,201 | 71.4 min (522 ms/object) | 33,486 files, 1,119.9 MB, 34.2 kB/file | needs `periodograms.csv`; 59.3 min for the figures and `foldings.csv`, plus 12.1 min for the panel tables in `foldings_data/` |
-| 9 | `mics` | `mics_OI.py` | 855 | < 0.1 min (< 10 ms/object) | 2 files, 57.4 kB, 28.7 kB/file | selected panels in `foldings_figures/.gallapp_multi` → `mics.csv`; a mark `j` or `g` alone stays out |
-| 10 | `solutions` | `solutions.py` | 855 | ~10 min | 2,537 files, 104.5 MB, 42.2 kB/file | needs `mics.csv`; writes `solutions.csv`, one figure per retained solution and `solutions_data/` |
-| 11 | `remics` | `remics_OI.py` | 1,230 | < 0.1 min | 1,235 files, 84.2 MB, 69.8 kB/file | after the classification of the solution figures; removes solutions marked `e`, rewrites `mics.csv`, writes `remics.csv` with the class string and the class band |
+| 9 | `identifications` | `mics_OI.py` / `identifications.py` | 25,277 panels, 855 MIC | < 0.1 min | `foldings_identification.csv`, `mics.csv` | `mics_OI.py` reads the selected panels in `foldings_figures/.gallapp_multi` and writes `mics.csv`; a mark `j` or `g` alone stays out. `identifications.py prepare` writes `foldings_identification.csv`, one row per folding panel, with `folded` 1 or 0 and `folded_probability` 1.0. `identifications.py classify` will later write the same table from the folding data; that step is not ready |
+| 10 | `solutions` | `solutions.py` | 855 | ~10 min | 2,537 files, 104.5 MB, 42.2 kB/file | needs `mics.csv`; writes `solutions.csv` with the folding-data file of each solution, and one figure per retained solution |
+| 11 | `classifications` | `remics_OI.py` / `classifications.py` | 1,230 | < 0.1 min | `solutions_classification.csv`, `remics.csv` | `remics_OI.py` reads the classification of the solution figures, removes solutions marked `e`, rewrites `mics.csv`, and writes `remics.csv` with the class string and the class band. `classifications.py prepare` writes `solutions_classification.csv`, one row per retained solution, with `folding_classes` and `folding_classes_probability`. `classifications.py classify` will later write the same table from the folding data; that step is not ready |
 | 12 | `taxonomies` | `taxonomies.py` | 855 | 1.5 min (105 ms/object) | 171 files, 12.1 MB, 72.7 kB/file | needs `solutions.csv` (colours g-r, r-i, i-z); writes `taxonomies.csv` and one taxonomy figure per classified object |
 | 13 | `shapefits` | `shapefits.py` | 434 | 9.4 min (1.3 s/fitted solution) | 437 files, 43.8 MB, 102.5 kB/file | contact-binary and ellipsoid fits of the class-band A and B solutions; other solutions keep the shape columns blank; needs `remics.csv`, `solutions.csv` and photometry |
 | 14 | `sizes` | `sizes.py` | 855 | 1.7 min (119 ms/object) | 2 files, 1.0 MB, 493 kB/file | *H_V*, albedo and diameter of each MIC asteroid; needs `shapefits.csv`, `taxonomies.csv`, photometry and `inputs/taxclass-albedos.csv` |
@@ -153,7 +155,7 @@ Object counts, times and disk sizes are those of the reduction of 30 December 20
 | 16 | `mvroc` | `mvroc.py` | 855 | 0.5 min (24 ms/solution) | 2 files, 1.6 MB, 804 kB/file | joins each retained solution into `outputs/mvroc/mvroc.csv` |
 | 17 | `products` | `products.py` | 855 | 0.4 min | 10,789 files, 975.1 MB, 92.6 kB/file | last stage; writes the reports, figure copies, folding tables and catalogue release. The gallery figures are drawn by `../products/gallery/prepare_figures.ipynb` |
 
-Times come from the stage logs in `outputs/`. The logs print the stage time to 0.1 min; `mics` and `remics` finished below that resolution. The per-object value is the stage time divided by the number of objects in the table. Periodograms is the full-sample estimate: one asteroid takes about 33,000 ms of CPU time, so 9,454 objects take about 87 h of CPU time. With `nproc=4` the wall time is about one quarter of that, if the four workers stay busy. Foldings is 59.3 min for the figures and `foldings.csv`, plus 12.1 min for the panel-data run. Shapefits was timed on the class-band A and B solutions. Dynamics depends on the network, because the planetary states come from JPL Horizons. The files column gives the number of files, the total size on disk and the mean size per file, with 1 kB = 1024 bytes. Each stage counts the files under `outputs/<stage>/`. Products counts `../products/`.
+Times come from the stage logs in `outputs/`. The logs print the stage time to 0.1 min; `identifications` and `classifications` finished below that resolution. The per-object value is the stage time divided by the number of objects in the table. Periodograms is the full-sample estimate: one asteroid takes about 33,000 ms of CPU time, so 9,454 objects take about 87 h of CPU time. With `nproc=4` the wall time is about one quarter of that, if the four workers stay busy. Foldings is 59.3 min for the figures and `foldings.csv`, plus 12.1 min for the panel-data run. Shapefits was timed on the class-band A and B solutions. Dynamics depends on the network, because the planetary states come from JPL Horizons. The files column gives the number of files, the total size on disk and the mean size per file, with 1 kB = 1024 bytes. Each stage counts the files under `outputs/<stage>/`. Products counts `../products/`.
 
 ## What each stage does
 
@@ -235,15 +237,17 @@ Each candidate period is folded and fitted with a joint two-harmonic model, usin
 
 Not every statistically preferred period is a usable light curve. The folding figure of each object is inspected by eye, or with a trained algorithm in later versions, and each panel that shows a repeating rotational pattern is marked. Several panels of one object may be kept. Objects with at least one selected panel form the MVROC Objects in Catalog (MIC).
 
-*Products:* `outputs/mics/mics.csv`, one row per MIC object with its retained periods.
+`mics_OI.py` writes the MIC from those marks. `identifications.py prepare` writes the training label of every folding panel.
 
-*On update:* review only the objects whose figures are new or have changed.
+*Products:* `outputs/mics/mics.csv`, one row per MIC object with its retained periods, and `outputs/foldings/foldings_identification.csv`, one row per folding panel with `folded` and `folded_probability`.
+
+*On update:* review only the objects whose figures are new or have changed, then run `mics_OI.py` and `identifications.py prepare` again.
 
 ### Rotation solutions
 
 Each retained period is folded again, and its fit quantities, band counts and colour indices are recorded.
 
-*Products:* `outputs/solutions/solutions.csv`, one row per retained period, one figure per retained solution, and `outputs/solutions/solutions_data/` with the folded photometry of each retained panel.
+*Products:* `outputs/solutions/solutions.csv`, one row per retained period, and one figure per retained solution. The `folding_data` column names the folding table of that solution in `outputs/foldings/foldings_data/`.
 
 *On update:* recompute the objects whose retained periods or photometry changed.
 
@@ -251,9 +255,11 @@ Each retained period is folded again, and its fit quantities, band counts and co
 
 Each retained solution figure is inspected a second time and either excluded or assigned a multi-label classification string and one of four class bands, A, B, C or D. Excluded solutions are removed from the solution table, and any object whose solutions are all excluded leaves the MIC. When only some solutions of an object are excluded, the object stays in the MIC and those solutions are removed from its list.
 
-*Products:* `outputs/remics/remics.csv`, one row per solution that remains after the exclusion, with the class string and the class band. The solution table and `mics.csv` are rewritten without the excluded solutions.
+`remics_OI.py` applies that exclusion and writes the class band. `classifications.py prepare` writes the training label of every retained solution.
 
-*On update:* classify the new or recomputed solution figures, then run the exclusion and the band assignment again. The taxonomy, the shape fits, the sizes, the catalogue and the public products are then rebuilt from the solutions that remain.
+*Products:* `outputs/remics/remics.csv`, one row per solution that remains after the exclusion, with the class string and the class band, and `outputs/solutions/solutions_classification.csv`, one row per retained solution with `folding_classes` and `folding_classes_probability`. The solution table and `mics.csv` are rewritten without the excluded solutions.
+
+*On update:* classify the new or recomputed solution figures, then run `remics_OI.py` and `classifications.py prepare` again. The taxonomy, the shape fits, the sizes, the catalogue and the public products are then rebuilt from the solutions that remain.
 
 ### Colours to taxonomy
 

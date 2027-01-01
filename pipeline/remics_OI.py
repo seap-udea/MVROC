@@ -5,7 +5,8 @@ Stage: remics
 Upstream: outputs/solutions/solutions.csv,
 outputs/solutions/solutions_figures/.gallapp_multi,
 outputs/solutions/solutions_figures/.gallapp_classes,
-outputs/mics/mics.csv, solution folding data
+outputs/mics/mics.csv, outputs/foldings/foldings_data,
+outputs/foldings/foldings_figures/.gallapp_multi
 Downstream: taxonomies
 
 Usage (always from the pipeline/ directory):
@@ -18,13 +19,20 @@ outputs/solutions/solutions_figures/.gallapp_multi and the id-to-letter
 map is outputs/solutions/solutions_figures/.gallapp_classes.
 
 A solution marked excluded (e) leaves the science set:
-solutions.csv loses that row, its solution figure is deleted, and its
-folding data file is deleted when it exists. A shapefit figure of that
-solution is deleted when it exists. If every solution of an asteroid is
-excluded, the asteroid leaves mics.csv. If only some solutions are
+solutions.csv loses that row and its solution figure is deleted. The
+folding table of every panel stays in foldings_data. A shapefit figure of
+that solution is deleted when it exists. If every solution of an asteroid
+is excluded, the asteroid leaves mics.csv. If only some solutions are
 excluded, mics.csv keeps the asteroid and drops those solution ids.
-The excluded lines are then removed from .gallapp_multi, so a later run
-does not exclude a different curve.
+Every panel selected in
+outputs/foldings/foldings_figures/.gallapp_multi is then checked against
+the solutions that remain. A selected panel whose solution is no longer
+kept is unselected, and the other selected panels of that asteroid stay.
+For example, 1982 OK marked 1,3 keeps 1 and loses only 3 when solution
+3 is gone. An asteroid that keeps no solution is left with no selected
+panel, so a later mics_OI.py run does not bring it back.
+outputs/solutions/solutions_figures/.gallapp_multi is read and is not
+rewritten.
 
 remics.csv stores the solutions that remain after the exclusion, with
 the class letters, the class band, the quality score Q and the use band.
@@ -57,12 +65,12 @@ LOG_FILE = f"{OUT_DIR}/remics.log"
 MICS_CSV = "outputs/mics/mics.csv"
 SOLUTIONS_CSV = "outputs/solutions/solutions.csv"
 SOLUTION_FIG_DIR = "outputs/solutions/solutions_figures"
-SOLUTION_DATA_DIR = "outputs/solutions/solutions_data"
 SHAPEFITS_FIG_DIR = "outputs/shapefits/shapefits_figures"
 FOLDING_DATA_DIR = "outputs/foldings/foldings_data"
+FOLDING_GALLAPP = "outputs/foldings/foldings_figures/.gallapp_multi"
 GALLAPP_MULTI = f"{SOLUTION_FIG_DIR}/.gallapp_multi"
 GALLAPP_CLASSES = f"{SOLUTION_FIG_DIR}/.gallapp_classes"
-GALLAPP_BACKUP = f"{SOLUTION_FIG_DIR}/.gallapp_multi.pre_remics"
+PANEL_MARKS = {"1", "2", "3", "4", "5"}
 CLASS_ORDER = ("e", "u", "r", "c", "o", "n", "s", "d", "p", "x", "a", "h", "j", "g")
 SCORING_SKIP = {"e", "j", "g", "c", "p", "r", "d"}
 PHASE_BINS = 20
@@ -267,7 +275,7 @@ def scoring_letters(letters):
 # ---------------------------------------------------------------------------
 # Fold measurements and quality
 # ---------------------------------------------------------------------------
-def phase_path(provid, solution_id):
+def phase_path(provid, solution_id, solution_row=None):
     """Folding table used to measure the phase coverage and the point count.
 
     Parameters
@@ -276,18 +284,23 @@ def phase_path(provid, solution_id):
         Rubin designation.
     solution_id : int
         Solution number.
+    solution_row : pandas.Series or None
+        solutions.csv row. The folding_data column names the panel table
+        when it is present.
 
     Returns
     -------
     str
-        solutions_data path when that file exists, otherwise the folding
-        panel file with the same solution number. Empty when neither exists.
+        Path of the folding table. Empty when the file does not exist.
     """
-    slug = mv.slug(provid)
-    solution_file = f"{SOLUTION_DATA_DIR}/{slug}_S{int(solution_id)}_folding.csv"
-    if os.path.isfile(solution_file):
-        return solution_file
-    panel_file = f"{FOLDING_DATA_DIR}/{slug}_P{int(solution_id)}_folding.csv"
+    name = ""
+    if solution_row is not None and "folding_data" in solution_row.index:
+        name = str(solution_row.get("folding_data", "")).strip()
+        if name.lower() == "nan":
+            name = ""
+    if not name:
+        name = f"{mv.slug(provid)}_P{int(solution_id)}_folding.csv"
+    panel_file = f"{FOLDING_DATA_DIR}/{name}"
     if os.path.isfile(panel_file):
         return panel_file
     return ""
@@ -310,7 +323,7 @@ def fold_measurements(provid, solution_id, solution_row):
     tuple
         n_points, f_miss, amp_ratio. f_miss is NaN when no phase table exists.
     """
-    path = phase_path(provid, solution_id)
+    path = phase_path(provid, solution_id, solution_row)
     amp_ratio = pd.to_numeric(solution_row.get("amp_ratio"), errors="coerce")
     if path:
         table = pd.read_csv(path, usecols=["phase"])
@@ -504,11 +517,6 @@ def solution_figure_path(provid, solution_id):
     return f"{SOLUTION_FIG_DIR}/{figure_name(provid, solution_id)}"
 
 
-def solution_data_path(provid, solution_id):
-    """Path of one solution folding table."""
-    return f"{SOLUTION_DATA_DIR}/{mv.slug(provid)}_S{int(solution_id)}_folding.csv"
-
-
 def shapefits_figure_path(provid, solution_id):
     """Path of one shapefit figure."""
     return f"{SHAPEFITS_FIG_DIR}/{mv.slug(provid)}_S{int(solution_id)}_shapefits.webp"
@@ -563,36 +571,80 @@ def rewrite_mics(mics, solutions):
     return pd.DataFrame(rows, columns=list(mics.columns))
 
 
-def rewrite_gallapp(path, excluded_figures):
-    """Drop the excluded solution figures from the gallapp sidecar.
+def folding_figure_name(provid):
+    """Folding figure name of one asteroid."""
+    return f"{mv.slug(provid)}_folding.webp"
+
+
+def rewrite_folding_selection(path, kept):
+    """Unselect folding panels whose solution is no longer kept.
 
     Parameters
     ----------
     path : str
-        .gallapp_multi path.
-    excluded_figures : set of str
-        Figure names marked excluded.
+        outputs/foldings/foldings_figures/.gallapp_multi.
+    kept : pandas.DataFrame
+        solutions.csv after the exclusion. Columns provid and solution_id.
+        solution_id is the folding panel.
 
     Returns
     -------
-    int
-        Number of lines removed.
+    cleared, updated : int
+        Asteroids left with no selected panel, and folding lines rewritten.
     """
+    kept_panels = {}
+    for row in kept.itertuples(index=False):
+        kept_panels.setdefault(str(row.provid), set()).add(str(int(row.solution_id)))
+    kept_provids = set(kept_panels)
+
     with open(path, encoding="utf-8") as handle:
         lines = handle.readlines()
-    kept = []
-    removed = 0
+    seen_figures = set()
+    rewritten = []
+    updated = 0
+    cleared = 0
     for line in lines:
-        figure = line.split("\t", 1)[0].strip()
-        if figure in excluded_figures:
-            removed += 1
+        raw = line.rstrip("\n")
+        if not raw.strip():
+            rewritten.append(line if line.endswith("\n") else line + "\n")
             continue
-        kept.append(line if line.endswith("\n") else line + "\n")
+        figure, _, classes = raw.partition("\t")
+        figure = figure.strip()
+        if figure in seen_figures:
+            updated += 1
+            continue
+        seen_figures.add(figure)
+        stem = figure[:-len("_folding.webp")] if figure.endswith("_folding.webp") else figure
+        provid = stem.replace("_", " ")
+        tokens = [token.strip() for token in classes.split(",") if token.strip()]
+        had_panel = any(token in PANEL_MARKS for token in tokens)
+        retained = kept_panels.get(provid, set())
+        # A selected panel stays only when that solution is still kept.
+        # Other selected panels of the same asteroid are left in place.
+        if had_panel:
+            tokens = [
+                token for token in tokens
+                if token not in PANEL_MARKS or token in retained
+            ]
+            if not any(token in PANEL_MARKS for token in tokens):
+                if provid not in kept_provids:
+                    cleared += 1
+        # A figure with no remaining class is dropped. mics_OI.py treats a
+        # missing line and a line with no panel mark the same way.
+        if not tokens:
+            if classes.strip():
+                updated += 1
+            continue
+        new_classes = ",".join(tokens)
+        if new_classes != classes.strip():
+            updated += 1
+        rewritten.append(f"{figure}\t{new_classes}\n")
+
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as handle:
-        handle.writelines(kept)
+        handle.writelines(rewritten)
     os.replace(tmp, path)
-    return removed
+    return cleared, updated
 
 
 def write_csv(table, path):
@@ -629,7 +681,9 @@ def mvroc_remics_OI():
         print("Usage: python remics_OI.py all | python remics_OI.py all force")
         raise SystemExit(2)
 
-    for path in (SOLUTIONS_CSV, MICS_CSV, GALLAPP_MULTI, GALLAPP_CLASSES):
+    for path in (
+        SOLUTIONS_CSV, MICS_CSV, GALLAPP_MULTI, GALLAPP_CLASSES, FOLDING_GALLAPP
+    ):
         if not os.path.isfile(path):
             raise SystemExit(f"Missing upstream file: {path}")
 
@@ -696,7 +750,6 @@ def mvroc_remics_OI():
     print(f"Wrote {len(remics):,} rows to {RESULTS_CSV}")
 
     excluded_keys = {(provid, solution_id) for provid, solution_id, _figure in excluded}
-    excluded_figures = {figure for _provid, _solution_id, figure in excluded}
     kept = solutions[
         ~solutions.apply(
             lambda item: (str(item["provid"]), int(item["solution_id"])) in excluded_keys,
@@ -714,24 +767,17 @@ def mvroc_remics_OI():
     print(f"mics.csv now has {len(new_mics):,} asteroids")
 
     n_figures = 0
-    n_data = 0
     n_shapes = 0
     for provid, solution_id, _figure in excluded:
         n_figures += int(remove_file(solution_figure_path(provid, solution_id)))
-        n_data += int(remove_file(solution_data_path(provid, solution_id)))
         n_shapes += int(remove_file(shapefits_figure_path(provid, solution_id)))
     print(f"Solution figures deleted: {n_figures:,}")
-    print(f"Solution folding files deleted: {n_data:,}")
     print(f"Shapefit figures deleted: {n_shapes:,}")
 
-    if not os.path.isfile(GALLAPP_BACKUP):
-        with open(GALLAPP_MULTI, encoding="utf-8") as source:
-            backup_text = source.read()
-        with open(GALLAPP_BACKUP, "w", encoding="utf-8") as backup:
-            backup.write(backup_text)
-        print(f"Classification backup: {GALLAPP_BACKUP}")
-    n_gallapp = rewrite_gallapp(GALLAPP_MULTI, excluded_figures)
-    print(f"Excluded lines removed from {GALLAPP_MULTI}: {n_gallapp:,}")
+    n_cleared, n_updated = rewrite_folding_selection(FOLDING_GALLAPP, kept)
+    print(f"Folding lines updated in {FOLDING_GALLAPP}: {n_updated:,}")
+    print(f"Asteroids left with no selected panel: {n_cleared:,}")
+    print(f"Solution classification left unchanged: {GALLAPP_MULTI}")
 
     scored = remics["Q"].notna()
     print()

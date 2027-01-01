@@ -15,16 +15,14 @@ Usage (always from the pipeline/ directory):
 Reads retained periods from outputs/mics/mics.csv, the semi-major axis from
 outputs/orbits/orbits.csv and photometry via mv.load_moi_photometry().
 Writes outputs/solutions/: solutions.csv,
-solutions_figures/<provid>_S<solution_id>_solution.webp,
-solutions_data/<provid>_S<n>_folding.csv and solutions.log.
-One CSV row and one folding figure per MVROC solution. Each retained folding
-panel is copied from foldings_data. The first retained panel is S1, even when
-that panel is not P1. `force` repeats an asteroid already listed in
+solutions_figures/<provid>_S<solution_id>_solution.webp and solutions.log.
+One CSV row and one folding figure per MVROC solution. The folding table of
+that solution is the foldings_data file of the selected panel, named in the
+folding_data column. `force` repeats an asteroid already listed in
 solutions.csv and replaces its rows and figures.
 """
 
 import os
-import shutil
 import sys
 import time
 
@@ -41,7 +39,6 @@ import mvroc_common as mv
 # ---------------------------------------------------------------------------
 OUT_DIR = "outputs/solutions"
 FIG_DIR = f"{OUT_DIR}/solutions_figures"
-DATA_DIR = f"{OUT_DIR}/solutions_data"
 FOLDING_DATA_DIR = "outputs/foldings/foldings_data"
 RESULTS_CSV = f"{OUT_DIR}/solutions.csv"
 LOG_FILE = f"{OUT_DIR}/solutions.log"
@@ -62,6 +59,7 @@ N_OBS_COLUMNS = [f"n_obs_{filt}" for filt in ("u", "g", "r", "i", "z", "y")]
 RESULTS_COLUMNS = [
     "provid",
     "solution_id",
+    "folding_data",
     "p_rot_h",
     "baseline_d",
     "baseline_porb",
@@ -590,6 +588,9 @@ def mvroc_solution_asteroid(
         row = {
             "provid": provid,
             "solution_id": item["solution_id"],
+            "folding_data": os.path.basename(
+                folding_data_path(provid, item["solution_id"])
+            ),
             "p_rot_h": float(item["p_rot_h"]),
             "baseline_d": float(item["baseline_d"]),
             "baseline_porb": float(item["baseline_porb"]),
@@ -633,77 +634,6 @@ def folding_data_path(provid, panel):
         CSV path under outputs/foldings/foldings_data.
     """
     return f"{FOLDING_DATA_DIR}/{mv.slug(provid)}_P{int(panel)}_folding.csv"
-
-def solution_data_path(provid, rank):
-    """Path of the copied folding data of one retained solution.
-
-    Parameters
-    ----------
-    provid : str
-        Asteroid name.
-    rank : int
-        Position of the retained solution. The first retained panel is 1.
-
-    Returns
-    -------
-    str
-        CSV path under outputs/solutions/solutions_data.
-    """
-    return f"{DATA_DIR}/{mv.slug(provid)}_S{int(rank)}_folding.csv"
-
-def remove_solution_data(provid):
-    """Delete the solution-data files already written for one asteroid.
-
-    Parameters
-    ----------
-    provid : str
-        Asteroid name.
-    """
-    if not os.path.isdir(DATA_DIR):
-        return
-    prefix = f"{mv.slug(provid)}_S"
-    for name in os.listdir(DATA_DIR):
-        if name.startswith(prefix) and name.endswith("_folding.csv"):
-            os.remove(os.path.join(DATA_DIR, name))
-
-def copy_solution_data(provid, solutions):
-    """Copy the retained folding panels into solutions_data.
-
-    The folding files are named by panel, P1, P2, and so on. The copies
-    are named by retained-solution order: the first selected panel is S1,
-    the second is S2. A single selected panel P3 is therefore copied as S1.
-
-    Parameters
-    ----------
-    provid : str
-        Asteroid name.
-    solutions : str
-        Slash-separated folding panels from mics.csv, e.g. "3" or "2/3".
-
-    Returns
-    -------
-    list of str
-        Paths of the copied files.
-
-    Examples
-    --------
-    >>> copy_solution_data("2008 EX119", "3")
-    ['outputs/solutions/solutions_data/2008_EX119_S1_folding.csv']
-    """
-    remove_solution_data(provid)
-    os.makedirs(DATA_DIR, exist_ok=True)
-    panels = [part.strip() for part in str(solutions).split("/") if part.strip()]
-    copied = []
-    for rank, panel in enumerate(panels, start=1):
-        source = folding_data_path(provid, panel)
-        dest = solution_data_path(provid, rank)
-        if not os.path.isfile(source):
-            print(f"  missing folding data: {source}")
-            continue
-        shutil.copy2(source, dest)
-        print(f"  solution data: {os.path.basename(source)} -> {dest}")
-        copied.append(dest)
-    return copied
 
 def remove_solution_figures(provid):
     """Delete the solution figures already written for one asteroid.
@@ -771,12 +701,10 @@ def mvroc_solutions():
     Outputs
     -------
     outputs/solutions/solutions.csv
-        One row per retained MVROC solution, with fold metrics and colors.
+        One row per retained MVROC solution, with the folding-data file name,
+        fold metrics and colors.
     outputs/solutions/solutions_figures/<provid>_S<solution_id>_solution.webp
         One folded figure per retained solution.
-    outputs/solutions/solutions_data/<provid>_S<n>_folding.csv
-        Copy of the folding-data file of each retained panel. The first
-        retained panel is S1, even when that panel is not P1.
     outputs/solutions/solutions.log
         Same text as the terminal.
 
@@ -800,7 +728,6 @@ def mvroc_solutions():
 
     # --> Create the output directories and keep the gallapp class list.
     os.makedirs(FIG_DIR, exist_ok=True)
-    os.makedirs(DATA_DIR, exist_ok=True)
     if not os.path.isfile(GALLAPP_CLASSES) and os.path.isfile(GALLAPP_CLASSES_SOURCE):
         with open(GALLAPP_CLASSES_SOURCE, encoding="utf-8") as source:
             classes = source.read()
@@ -869,8 +796,6 @@ def mvroc_solutions():
         already = mv.already_in_outputs(provid, RESULTS_CSV)
         if already and not force:
             print(f"{provid}: already in solutions.csv, skip")
-            # --> The fold is kept; the retained panels are still copied.
-            copy_solution_data(provid, row_up["solutions"])
             skipped.append(provid)
             continue
         # --> Fold every retained period for this asteroid.
@@ -888,7 +813,6 @@ def mvroc_solutions():
         if force and already and rows:
             mv.replace_provid_rows(RESULTS_CSV, [provid], rows, RESULTS_COLUMNS)
         if rows is not None:
-            copy_solution_data(provid, row_up["solutions"])
             succeeded.append(provid)
         else:
             failed.append(provid)

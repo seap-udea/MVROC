@@ -15,10 +15,10 @@ STAGE_DIRS = \
 	outputs/periodograms/periodograms_figures \
 	outputs/foldings \
 	outputs/foldings/foldings_figures \
+	outputs/foldings/foldings_data \
 	outputs/mics \
 	outputs/solutions \
 	outputs/solutions/solutions_figures \
-	outputs/solutions/solutions_data \
 	outputs/remics \
 	outputs/scores \
 	outputs/taxonomies \

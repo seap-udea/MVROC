@@ -114,8 +114,8 @@ def folding_metrics(path, expected_counts):
 
 def build_scores(solutions, foldings, data_dir):
     """Score each solution after checking its original panel and period."""
-    solution_columns = {"provid", "solution_id", "p_rot_h", "amp", "scatter",
-                        "chi2_nu", *(f"n_obs_{band}" for band in FILTERS)}
+    solution_columns = {"provid", "solution_id", "folding_data", "p_rot_h", "amp",
+                        "scatter", "chi2_nu", *(f"n_obs_{band}" for band in FILTERS)}
     folding_columns = {"provid", "p_rot_fold_h"}
     for table, required, name in (
         (solutions, solution_columns, "solutions.csv"),
@@ -160,7 +160,10 @@ def build_scores(solutions, foldings, data_dir):
             if not np.isfinite(count) or count < 0 or not count.is_integer():
                 raise ValueError(f"{identifier}: invalid {band}-band count")
             counts[band] = int(count)
-        path = data_dir / f"{mv.slug(row.provid)}_P{row.solution_id}_folding.csv"
+        name = str(row.folding_data).strip()
+        if not name or name.lower() == "nan":
+            raise ValueError(f"{identifier}: missing folding_data")
+        path = data_dir / name
         measured = folding_metrics(path, counts)
         scored = score_metrics(
             float(row.amp), float(row.scatter), float(row.chi2_nu),

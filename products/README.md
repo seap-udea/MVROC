@@ -13,7 +13,9 @@ The files below are the public catalogue, the dated releases, the figures, the r
 | [`RELEASE.md`](RELEASE.md) | Yields, sample statistics and graphic summary of the latest release. |
 | [`mvroc_quickstart.ipynb`](mvroc_quickstart.ipynb) | Notebook that reads `mvroc_latest.csv`. Open it from this folder. |
 | [`gallery/`](gallery/) | Figures used by the repository README, `RELEASE.md` and the manuscript. |
-| [`figures/`](figures/) | Folding figures, solution figures and the folding tables of the retained panels. |
+| [`figures/`](figures/) | Folding figures and solution figures. |
+| [`data/`](data/) | Folding tables, solution tables and the identification and classification tables used for training. |
+| [`data/read_training_data.ipynb`](data/read_training_data.ipynb) | Notebook that loads folding panels and retained solutions from `data/`. Open it from `data/`. |
 | [`reports/`](reports/) | Pipeline counts, the fast-rotator table and the manuscript PDF. |
 | [`README.md`](README.md) | This guide: the contents of the folder, then the catalogue columns. |
 
@@ -51,7 +53,11 @@ The gallery also keeps example shape-fit figures and example resonance figures o
 
 ### Figures for classification
 
-[`figures/folding_figures/`](figures/folding_figures/) holds one multiband folding figure per object whose candidate periods were folded. [`figures/solution_figures/`](figures/solution_figures/) holds one figure per retained solution. [`figures/solutions_data/`](figures/solutions_data/) holds the folded photometry of each retained panel, one CSV per solution.
+[`figures/folding_figures/`](figures/folding_figures/) holds one multiband folding figure per object whose candidate periods were folded. [`figures/solution_figures/`](figures/solution_figures/) holds one figure per retained solution.
+
+### Training tables
+
+[`data/foldings_data/`](data/foldings_data/) holds the folded photometry of every panel, one CSV per panel. [`data/foldings.csv`](data/foldings.csv) is the folding table, one row per panel. [`data/solutions.csv`](data/solutions.csv) is the solution table, one row per retained solution. [`data/read_training_data.ipynb`](data/read_training_data.ipynb) loads the photometry of folding panels and retained solutions, plots each curve and shows every column of the matching table row. The examples include a good fold, a failed folding, a clean solution, a noisy solution and a solution classified as `r` or `d`. Open that notebook from `data/`. [`data/foldings_identification.csv`](data/foldings_identification.csv) says whether each panel was marked as folded: `folded` is 1 or 0, and `folded_probability` is 1.0. A panel that was not selected, including every panel of a figure with no valid folding, has `folded` 0. [`data/solutions_classification.csv`](data/solutions_classification.csv) stores the class string of each retained solution and `folding_classes_probability`. A solution that has not been classified has an empty label and an empty `folding_classes_probability`.
 
 ### Reports
 
@@ -81,7 +87,7 @@ The catalogue columns are listed in the next section.
 
 ## Catalogue columns
 
-The current catalogue has 183 columns. Values that belong to the asteroid are repeated on every solution of that asteroid. Values that belong to one fold are stored on that solution only.
+The current catalogue has 187 columns. Values that belong to the asteroid are repeated on every solution of that asteroid. Values that belong to one fold are stored on that solution only.
 
 ### Identification
 
@@ -168,6 +174,7 @@ Osculating elements of the orbit used for the geometry. `Q` is the aphelion.
 
 | Column | Unit | Meaning |
 |---|---|---|
+| `folding_data` | | Folding table of this solution in `data/foldings_data/`, for example `1981_US22_P1_folding.csv`. |
 | `p_rot_h` | h | Rotation period of this solution. |
 | `baseline_d` | d | Time span of the observations that produce the fold. |
 | `baseline_porb` | | Baseline in units of the orbital period. |
