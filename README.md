@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3](https://img.shields.io/badge/python-3-blue.svg)](https://www.python.org/downloads/)
-[![Catalogue DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25838682.svg)](https://doi.org/10.5281/zenodo.25838682)
+[![Catalogue DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25880250.svg)](https://doi.org/10.5281/zenodo.25880250)
 [![Paper](https://img.shields.io/badge/paper-in%20preparation-orange.svg)](products/reports/mvroc-v1.pdf)
 [![GitHub](https://img.shields.io/badge/GitHub-seap--udea%2FMVROC-181717.svg?logo=github)](https://github.com/seap-udea/MVROC)
 
